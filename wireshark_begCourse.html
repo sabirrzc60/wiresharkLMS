@@ -1,0 +1,1681 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wireshark Field Manual — Complete Beginner to Practitioner Course</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Newsreader (Editorial Serif), Inter (Clean UI Sans), JetBrains Mono (Crisp Technical Monospace) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['Newsreader', 'Georgia', 'serif'],
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+                    },
+                    colors: {
+                        paper: {
+                            50: '#FAF9F6',
+                            100: '#F4F1EA',
+                            200: '#E8E3D7',
+                            300: '#D5CEBE',
+                            800: '#292622',
+                            900: '#1A1816',
+                        },
+                        ink: {
+                            900: '#161615',
+                            700: '#373532',
+                            500: '#646059',
+                            400: '#8A857C',
+                        },
+                        ws: {
+                            blue: '#1E5F99',
+                            darkblue: '#133E66',
+                            green: '#D4F5D0',
+                            greenBorder: '#4A9E42',
+                            red: '#FAD4D4',
+                            redBorder: '#C93B3B',
+                            yellow: '#FFF4C2',
+                            yellowBorder: '#C79B16',
+                            tcp: '#E7E6FF',
+                            http: '#E4FFC7',
+                            dns: '#DAEEFF',
+                            arp: '#FAF0D7',
+                            err: '#1E1E1E',
+                            errText: '#FF6B6B'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Editorial Manual Custom Rules */
+        html {
+            scroll-behavior: smooth;
+            background-color: #FAF9F6;
+            color: #161615;
+        }
+        body {
+            font-feature-settings: "kern" 1, "liga" 1;
+        }
+        /* Custom subtle scrollbar for Wireshark simulator panes */
+        .ws-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .ws-scroll::-webkit-scrollbar-track {
+            background: #F1EFEA;
+        }
+        .ws-scroll::-webkit-scrollbar-thumb {
+            background: #C4BEB0;
+            border-radius: 3px;
+        }
+        .ws-scroll::-webkit-scrollbar-thumb:hover {
+            background: #9E9789;
+        }
+        /* Classic technical callout border */
+        .manual-note {
+            border-left: 3px solid #1E5F99;
+            background-color: #F4F1EA;
+        }
+        .manual-warn {
+            border-left: 3px solid #B8332A;
+            background-color: #FDF3F2;
+        }
+        /* Hex byte highlight transition */
+        .hex-byte {
+            transition: background-color 0.1s ease, color 0.1s ease;
+        }
+        /* Print styling for Certificate */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #certificate-printable, #certificate-printable * {
+                visibility: visible;
+            }
+            #certificate-printable {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                border: 4px double #161615 !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-paper-50 text-ink-900 font-sans antialiased selection:bg-ws-blue selection:text-white">
+
+    <!-- Top Technical Header Bar -->
+    <header class="sticky top-0 z-40 bg-paper-50/95 backdrop-blur border-b border-paper-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <button id="mobile-nav-toggle" class="lg:hidden p-2 -ml-2 text-ink-700 hover:text-ink-900 rounded" aria-label="Toggle Table of Contents">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <div class="flex items-center gap-2.5">
+                    <!-- Custom Technical Shark Fin Wire SVG Icon -->
+                    <svg class="w-6 h-6 text-ws-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M2 19h20M4 19c2-7 6-12 11-14-1 4 0 9 3 14" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M15 5l1 3" stroke-linecap="round"/>
+                    </svg>
+                    <span class="font-serif font-bold text-lg tracking-tight text-ink-900">Wireshark Field Manual</span>
+                    <span class="hidden sm:inline-block font-mono text-[11px] uppercase tracking-wider px-2 py-0.5 bg-paper-200 text-ink-700 rounded border border-paper-300">Rev 4.4 • Practitioner Ed.</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <div class="hidden md:flex items-center gap-2 text-xs font-mono text-ink-500">
+                    <span>PROGRESS:</span>
+                    <div class="w-28 h-2 bg-paper-200 rounded-full overflow-hidden border border-paper-300">
+                        <div id="top-progress-bar" class="h-full bg-ws-blue transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <span id="top-progress-text" class="text-ink-900 font-semibold">0%</span>
+                </div>
+                <a href="#module-5" class="text-xs font-mono font-medium px-3 py-1.5 bg-ink-900 text-paper-50 hover:bg-ws-blue transition-colors rounded">
+                    Lab &amp; Exam →
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout Grid -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row gap-8 py-8">
+
+        <!-- Sticky Left Table of Contents Sidebar -->
+        <aside id="sidebar-nav" class="hidden lg:block w-64 shrink-0">
+            <div class="sticky top-20 space-y-6">
+                <div>
+                    <p class="font-mono text-[11px] uppercase tracking-widest text-ink-500 mb-3 border-b border-paper-200 pb-1.5">Course Syllabus</p>
+                    <nav class="space-y-1 text-sm" id="toc-links">
+                        <a href="#preface" data-section="preface" class="toc-item flex items-center justify-between px-2.5 py-1.5 rounded text-ink-700 hover:bg-paper-200/70 transition-colors">
+                            <span>00. Field Orientation</span>
+                            <span class="status-dot w-2 h-2 rounded-full bg-paper-300"></span>
+                        </a>
+                        <a href="#module-1" data-section="module-1" class="toc-item flex items-center justify-between px-2.5 py-1.5 rounded text-ink-700 hover:bg-paper-200/70 transition-colors">
+                            <span>01. Foundations &amp; Anatomy</span>
+                            <span class="status-dot w-2 h-2 rounded-full bg-paper-300"></span>
+                        </a>
+                        <a href="#module-2" data-section="module-2" class="toc-item flex items-center justify-between px-2.5 py-1.5 rounded text-ink-700 hover:bg-paper-200/70 transition-colors">
+                            <span>02. The 3-Pane Interface</span>
+                            <span class="status-dot w-2 h-2 rounded-full bg-paper-300"></span>
+                        </a>
+                        <a href="#module-3" data-section="module-3" class="toc-item flex items-center justify-between px-2.5 py-1.5 rounded text-ink-700 hover:bg-paper-200/70 transition-colors">
+                            <span>03. Capture &amp; Display Filters</span>
+                            <span class="status-dot w-2 h-2 rounded-full bg-paper-300"></span>
+                        </a>
+                        <a href="#module-4" data-section="module-4" class="toc-item flex items-center justify-between px-2.5 py-1.5 rounded text-ink-700 hover:bg-paper-200/70 transition-colors">
+                            <span>04. Analysis Workflows</span>
+                            <span class="status-dot w-2 h-2 rounded-full bg-paper-300"></span>
+                        </a>
+                        <a href="#module-5" data-section="module-5" class="toc-item flex items-center justify-between px-2.5 py-1.5 rounded text-ink-700 hover:bg-paper-200/70 transition-colors">
+                            <span>05. Case Studies &amp; Exam</span>
+                            <span class="status-dot w-2 h-2 rounded-full bg-paper-300"></span>
+                        </a>
+                    </nav>
+                </div>
+
+                <!-- Quick Operator Reference Card -->
+                <div class="p-3.5 bg-paper-100 border border-paper-300 rounded text-xs space-y-2.5">
+                    <div class="font-mono font-semibold text-ink-900 uppercase tracking-wider text-[11px] flex items-center justify-between">
+                        <span>Operator Cheat Sheet</span>
+                        <span class="text-ws-blue">v4.x</span>
+                    </div>
+                    <div class="space-y-1.5 font-mono text-[11px] text-ink-700">
+                        <div class="flex justify-between"><span>Ctrl+E</span><span class="text-ink-500">Start / Stop</span></div>
+                        <div class="flex justify-between"><span>Ctrl+K</span><span class="text-ink-500">Capture Options</span></div>
+                        <div class="flex justify-between"><span>Ctrl+/</span><span class="text-ink-500">Focus Filter Bar</span></div>
+                        <div class="flex justify-between"><span>Ctrl+Alt+Shift+T</span><span class="text-ink-500">Follow TCP</span></div>
+                    </div>
+                    <button onclick="resetProgress()" class="w-full mt-2 pt-2 border-t border-paper-300 text-left font-mono text-[10px] text-ink-500 hover:text-red-700 transition-colors">
+                        [Reset Course Progress]
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Drawer Navigation -->
+        <div id="mobile-drawer" class="fixed inset-0 z-50 hidden lg:hidden bg-ink-900/40 backdrop-blur-xs">
+            <div class="w-72 h-full bg-paper-50 border-r border-paper-300 p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between pb-4 border-b border-paper-200">
+                        <span class="font-serif font-bold text-lg">Course Contents</span>
+                        <button id="mobile-nav-close" class="p-1 text-ink-700 hover:text-ink-900">✕</button>
+                    </div>
+                    <nav class="mt-4 space-y-2 text-sm">
+                        <a href="#preface" class="mobile-toc-link block py-1.5 px-2 rounded hover:bg-paper-200">00. Field Orientation</a>
+                        <a href="#module-1" class="mobile-toc-link block py-1.5 px-2 rounded hover:bg-paper-200">01. Foundations &amp; Anatomy</a>
+                        <a href="#module-2" class="mobile-toc-link block py-1.5 px-2 rounded hover:bg-paper-200">02. The 3-Pane Interface</a>
+                        <a href="#module-3" class="mobile-toc-link block py-1.5 px-2 rounded hover:bg-paper-200">03. Capture &amp; Display Filters</a>
+                        <a href="#module-4" class="mobile-toc-link block py-1.5 px-2 rounded hover:bg-paper-200">04. Analysis Workflows</a>
+                        <a href="#module-5" class="mobile-toc-link block py-1.5 px-2 rounded hover:bg-paper-200">05. Case Studies &amp; Exam</a>
+                    </nav>
+                </div>
+                <div class="text-xs font-mono text-ink-500">
+                    Saved locally in browser storage.
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Editorial Course Content -->
+        <main class="flex-1 min-w-0 max-w-4xl space-y-16 pb-24">
+
+            <!-- PREFACE / HERO -->
+            <section id="preface" class="course-section border-b border-paper-300 pb-12">
+                <div class="font-mono text-xs uppercase tracking-widest text-ws-blue mb-3">
+                    Technical Field Manual • Network Packet Analysis
+                </div>
+                <h1 class="font-serif text-3xl sm:text-5xl font-bold text-ink-900 leading-tight tracking-tight mb-5">
+                    Mastering Wireshark: From Raw Wire Bytes to Root-Cause Diagnosis
+                </h1>
+                <p class="text-lg text-ink-700 leading-relaxed mb-6">
+                    Logs tell you what an application <em>thinks</em> happened. Dashboards show you averages smoothed over sixty seconds. <strong>The wire never lies.</strong> Wireshark is the world's foremost network protocol analyzer—an X-ray machine for Ethernet frames, IP packets, and TCP streams.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                    <div class="p-4 bg-paper-100 border border-paper-300 rounded">
+                        <div class="font-mono text-xs text-ink-500 uppercase mb-1">Prerequisite</div>
+                        <div class="font-medium text-sm text-ink-900">Zero prior Wireshark experience required. Basic familiarity with IP addresses helps.</div>
+                    </div>
+                    <div class="p-4 bg-paper-100 border border-paper-300 rounded">
+                        <div class="font-mono text-xs text-ink-500 uppercase mb-1">Interactive Labs</div>
+                        <div class="font-medium text-sm text-ink-900">Built-in 3-pane packet dissector, live BPF &amp; Display Filter tester, and 4 real tickets.</div>
+                    </div>
+                    <div class="p-4 bg-paper-100 border border-paper-300 rounded">
+                        <div class="font-mono text-xs text-ink-500 uppercase mb-1">Outcome</div>
+                        <div class="font-medium text-sm text-ink-900">Capture cleanly, filter surgically, spot TCP retransmissions, and isolate latency.</div>
+                    </div>
+                </div>
+                <div class="mt-6 flex items-center justify-between">
+                    <span class="text-xs font-mono text-ink-500">Estimated study time: 45–60 minutes</span>
+                    <button onclick="markSectionComplete('preface', this)" class="complete-btn font-mono text-xs px-3 py-1.5 border border-paper-300 bg-white hover:bg-paper-100 rounded text-ink-700 transition-colors">
+                        ✓ Mark Orientation Read
+                    </button>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MODULE 1: FOUNDATIONS & PACKET ANATOMY                                -->
+            <!-- ===================================================================== -->
+            <section id="module-1" class="course-section space-y-8 border-b border-paper-300 pb-14">
+                <div>
+                    <div class="font-mono text-xs uppercase tracking-widest text-ws-blue mb-1">Module 01</div>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink-900">Foundations &amp; Packet Anatomy</h2>
+                </div>
+
+                <div class="space-y-4 text-ink-700 leading-relaxed">
+                    <h3 class="font-serif text-xl font-semibold text-ink-900">1.1 How Wireshark Actually Sees Traffic</h3>
+                    <p>
+                        Normally, your computer's Network Interface Card (NIC) acts like a polite mailroom clerk: it inspects the destination MAC address on every electrical or radio frame hitting the wire. If the frame isn't addressed to your NIC (or a broadcast address like <code class="font-mono text-xs bg-paper-200 px-1.5 py-0.5 rounded">ff:ff:ff:ff:ff:ff</code>), the hardware drops it immediately before your operating system ever knows it existed.
+                    </p>
+                    <p>
+                        When you click <strong>Start Capture</strong> in Wireshark, it uses a low-level capture driver—<strong>Npcap</strong> on Windows or <strong>libpcap</strong> on macOS/Linux—to switch your NIC into <strong>Promiscuous Mode</strong>. In Promiscuous Mode, the NIC passes <em>every</em> frame it physically hears up to the Wireshark dissection engine.
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
+                        <div class="p-4 bg-white border border-paper-300 rounded">
+                            <div class="font-mono text-xs font-semibold text-ws-blue uppercase mb-1">Promiscuous Mode (Wired / Standard)</div>
+                            <p class="text-sm text-ink-700">Captures all unicast, multicast, and broadcast traffic reaching your NIC on a connected network. Note: Modern network switches only send you frames meant for your port plus broadcasts—unless you configure a <strong>SPAN / Mirror Port</strong>.</p>
+                        </div>
+                        <div class="p-4 bg-white border border-paper-300 rounded">
+                            <div class="font-mono text-xs font-semibold text-ws-blue uppercase mb-1">Monitor Mode (802.11 Wi-Fi)</div>
+                            <p class="text-sm text-ink-700">Captures raw wireless frames out of the air—including beacons, probe requests, and traffic on neighboring Wi-Fi devices—<em>without</em> needing to associate with an Access Point. Requires compatible Wi-Fi hardware (mostly Linux/macOS).</p>
+                        </div>
+                    </div>
+
+                    <h3 class="font-serif text-xl font-semibold text-ink-900 pt-2">1.2 Encapsulation: The Russian Nesting Dolls of Networking</h3>
+                    <p>
+                        Data does not travel across a cable as a raw text string. As an HTTP request leaves your browser, each layer of the TCP/IP stack wraps the data inside its own header (and trailer). Wireshark reads these headers from the outside in, peeling back each wrapper so you can inspect every field.
+                    </p>
+                </div>
+
+                <!-- INTERACTIVE WIDGET 1: PACKET ENCAPSULATION VISUALIZER -->
+                <div class="bg-white border border-paper-300 rounded-md overflow-hidden shadow-xs">
+                    <div class="bg-paper-100 px-4 py-3 border-b border-paper-300 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-900">Interactive Lab 1.1: Packet Encapsulation Dissector</span>
+                            <p class="text-xs text-ink-500">Click any protocol layer below to inspect its exact wire bytes and header structure.</p>
+                        </div>
+                        <span class="font-mono text-[11px] bg-white px-2 py-1 border border-paper-300 rounded text-ink-700">Total Frame: 121 Bytes</span>
+                    </div>
+
+                    <div class="p-4 sm:p-6 space-y-5">
+                        <!-- Visual Wire Layout Bar -->
+                        <div>
+                            <div class="text-[11px] font-mono text-ink-500 mb-1.5 flex justify-between">
+                                <span>← FIRST BIT ON WIRE (Byte 0)</span>
+                                <span>LAST BIT ON WIRE (Byte 120) →</span>
+                            </div>
+                            <div class="grid grid-cols-12 gap-1 font-mono text-xs text-center select-none">
+                                <button onclick="selectEncapLayer('eth')" id="encap-btn-eth" class="encap-btn col-span-3 py-3 px-2 rounded border-2 border-ws-blue bg-ws-dns font-semibold text-ink-900 transition-all">
+                                    <div>Layer 2: Ethernet II</div>
+                                    <div class="text-[10px] font-normal text-ink-500 mt-0.5">14 Bytes (0–13)</div>
+                                </button>
+                                <button onclick="selectEncapLayer('ip')" id="encap-btn-ip" class="encap-btn col-span-3 py-3 px-2 rounded border border-paper-300 bg-paper-100 hover:bg-paper-200 text-ink-700 transition-all">
+                                    <div>Layer 3: IPv4</div>
+                                    <div class="text-[10px] font-normal text-ink-500 mt-0.5">20 Bytes (14–33)</div>
+                                </button>
+                                <button onclick="selectEncapLayer('tcp')" id="encap-btn-tcp" class="encap-btn col-span-3 py-3 px-2 rounded border border-paper-300 bg-paper-100 hover:bg-paper-200 text-ink-700 transition-all">
+                                    <div>Layer 4: TCP</div>
+                                    <div class="text-[10px] font-normal text-ink-500 mt-0.5">20 Bytes (34–53)</div>
+                                </button>
+                                <button onclick="selectEncapLayer('http')" id="encap-btn-http" class="encap-btn col-span-3 py-3 px-2 rounded border border-paper-300 bg-paper-100 hover:bg-paper-200 text-ink-700 transition-all">
+                                    <div>Layer 7: HTTP</div>
+                                    <div class="text-[10px] font-normal text-ink-500 mt-0.5">67 Bytes (54–120)</div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Layer Inspector Panel -->
+                        <div id="encap-detail-panel" class="bg-paper-50 border border-paper-300 rounded p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="markSectionComplete('module-1', this)" class="complete-btn font-mono text-xs px-3 py-1.5 border border-paper-300 bg-white hover:bg-paper-100 rounded text-ink-700 transition-colors">
+                        ✓ Complete Module 01
+                    </button>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MODULE 2: MASTERING THE WIRESHARK INTERFACE                           -->
+            <!-- ===================================================================== -->
+            <section id="module-2" class="course-section space-y-8 border-b border-paper-300 pb-14">
+                <div>
+                    <div class="font-mono text-xs uppercase tracking-widest text-ws-blue mb-1">Module 02</div>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink-900">Mastering the Wireshark Interface</h2>
+                </div>
+
+                <div class="space-y-4 text-ink-700 leading-relaxed">
+                    <h3 class="font-serif text-xl font-semibold text-ink-900">2.1 The Welcome Screen &amp; Choosing the Right Interface</h3>
+                    <p>
+                        When you launch Wireshark, you are greeted by a list of network adapters with live squiggly lines beside them called <strong>sparklines</strong>. Beginners often pick the wrong adapter and wonder why nothing appears. Look for the sparkline showing active peaks—typically <code class="font-mono text-xs bg-paper-200 px-1.5 py-0.5 rounded">Wi-Fi</code>, <code class="font-mono text-xs bg-paper-200 px-1.5 py-0.5 rounded">Ethernet</code>, or <code class="font-mono text-xs bg-paper-200 px-1.5 py-0.5 rounded">eth0</code>—and double-click it to start capturing immediately.
+                    </p>
+
+                    <h3 class="font-serif text-xl font-semibold text-ink-900 pt-2">2.2 Anatomy of the Three-Pane Workspace</h3>
+                    <p>
+                        Once a capture is running or a <code class="font-mono text-xs bg-paper-200 px-1.5 py-0.5 rounded">.pcapng</code> file is opened, Wireshark divides the screen into three synchronized panes. Understanding how they talk to each other is half the battle:
+                    </p>
+
+                    <ul class="space-y-3 pl-5 list-disc text-ink-700">
+                        <li>
+                            <strong>Pane 1 — Packet List (Top):</strong> A one-line summary of every captured frame. Key columns are <code class="font-mono text-xs">No.</code> (frame number), <code class="font-mono text-xs">Time</code> (default: seconds since capture began), <code class="font-mono text-xs">Source</code>, <code class="font-mono text-xs">Destination</code>, <code class="font-mono text-xs">Protocol</code> (highest-level protocol Wireshark recognized), <code class="font-mono text-xs">Length</code> (bytes), and <code class="font-mono text-xs">Info</code>.
+                        </li>
+                        <li>
+                            <strong>Pane 2 — Packet Details (Middle):</strong> An expandable protocol tree dissecting the single packet you selected in Pane 1. Notice a crucial convention: fields enclosed in <strong>square brackets <code class="font-mono text-xs">[ ... ]</code></strong> are <em>not</em> actually present in the packet bytes! They are helpful metadata calculated by Wireshark (e.g., <code class="font-mono text-xs">[Time since request: 0.0142s]</code> or <code class="font-mono text-xs">[TCP Retransmission]</code>).
+                        </li>
+                        <li>
+                            <strong>Pane 3 — Packet Bytes (Bottom):</strong> The raw hexadecimal dump on the left and its ASCII text equivalent on the right. Clicking any field in Pane 2 automatically highlights the exact bytes responsible for that value in Pane 3.
+                        </li>
+                    </ul>
+
+                    <div class="manual-note p-4 rounded text-sm text-ink-800">
+                        <strong>Pro Tip — Change Your Time Column Immediately:</strong> By default, the <code class="font-mono text-xs">Time</code> column shows cumulative seconds since capture started (e.g., <code class="font-mono text-xs">42.198431</code>). When hunting slow servers, switch this via <em>View → Time Display Format → Seconds Since Previous Displayed Packet</em>. Now every row immediately reveals latency gaps between packets!
+                    </div>
+                </div>
+
+                <!-- INTERACTIVE WIDGET 2: SIMULATED WIRESHARK 3-PANE WORKSPACE -->
+                <div class="border border-paper-300 rounded-md overflow-hidden shadow-sm bg-[#F0F0F0] text-ink-900">
+                    <!-- Simulated Window Title & Toolbar -->
+                    <div class="bg-[#E3E3E3] border-b border-[#BDBDBD] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-block w-3 h-3 rounded-full bg-[#D9534F]"></span>
+                            <span class="inline-block w-3 h-3 rounded-full bg-[#F0AD4E]"></span>
+                            <span class="inline-block w-3 h-3 rounded-full bg-[#5CB85C]"></span>
+                            <span class="font-mono text-xs font-semibold text-ink-800 ml-2">corporate_checkout_issue.pcapng — Wireshark Simulator</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-mono">
+                            <label class="text-ink-700">Time Format:</label>
+                            <select id="ws-time-format" onchange="renderPacketList()" class="bg-white border border-[#ADADAD] rounded px-2 py-0.5 text-xs">
+                                <option value="beginning">Seconds Since Beginning</option>
+                                <option value="delta">Seconds Since Previous Packet</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Mini Toolbar Icons -->
+                    <div class="bg-[#F6F6F6] border-b border-[#CCCCCC] px-3 py-1.5 flex items-center gap-3 text-xs font-mono text-ink-700 overflow-x-auto">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-white border border-[#CCCCCC] rounded text-ink-400" title="Capture Stopped">
+                            <span class="w-2.5 h-2.5 bg-ws-blue inline-block rounded-xs"></span> Start
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-white border border-[#CCCCCC] rounded text-red-700 font-semibold">
+                            <span class="w-2.5 h-2.5 bg-red-600 inline-block"></span> Stop
+                        </span>
+                        <span class="text-[#CCCCCC]">|</span>
+                        <span class="text-[11px] text-ink-500">Click any packet row below to inspect its Protocol Tree &amp; Hex Bytes:</span>
+                    </div>
+
+                    <!-- PANE 1: PACKET LIST -->
+                    <div class="bg-white border-b-2 border-[#B0B0B0] h-56 overflow-auto ws-scroll">
+                        <table class="w-full text-left border-collapse font-mono text-xs">
+                            <thead class="sticky top-0 bg-[#EFEFEF] border-b border-[#CCCCCC] text-ink-700 select-none">
+                                <tr>
+                                    <th class="py-1.5 px-2.5 border-r border-[#DCDCDC] w-12">No.</th>
+                                    <th class="py-1.5 px-2.5 border-r border-[#DCDCDC] w-24">Time</th>
+                                    <th class="py-1.5 px-2.5 border-r border-[#DCDCDC] w-32">Source</th>
+                                    <th class="py-1.5 px-2.5 border-r border-[#DCDCDC] w-32">Destination</th>
+                                    <th class="py-1.5 px-2.5 border-r border-[#DCDCDC] w-20">Protocol</th>
+                                    <th class="py-1.5 px-2.5 border-r border-[#DCDCDC] w-16">Length</th>
+                                    <th class="py-1.5 px-2.5">Info</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ws-sim-packet-list" class="divide-y divide-black/5 cursor-pointer">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- PANE 2: PACKET DETAILS (PROTOCOL TREE) -->
+                    <div class="bg-white border-b-2 border-[#B0B0B0] h-52 overflow-auto ws-scroll p-2.5 font-mono text-xs" id="ws-sim-details-pane">
+                        <!-- Populated via JS -->
+                    </div>
+
+                    <!-- PANE 3: PACKET BYTES (HEX + ASCII) -->
+                    <div class="bg-white h-40 overflow-auto ws-scroll p-2.5 font-mono text-xs" id="ws-sim-bytes-pane">
+                        <!-- Populated via JS -->
+                    </div>
+
+                    <!-- Status Bar -->
+                    <div class="bg-[#E8E8E8] border-t border-[#CCCCCC] px-3 py-1 flex flex-wrap justify-between text-[11px] font-mono text-ink-700">
+                        <span id="ws-status-selected">Selected: Packet 1</span>
+                        <span>Packets: 10 • Displayed: 10 (100.0%) • Profile: Default</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="markSectionComplete('module-2', this)" class="complete-btn font-mono text-xs px-3 py-1.5 border border-paper-300 bg-white hover:bg-paper-100 rounded text-ink-700 transition-colors">
+                        ✓ Complete Module 02
+                    </button>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MODULE 3: CAPTURE FILTERS VS DISPLAY FILTERS                          -->
+            <!-- ===================================================================== -->
+            <section id="module-3" class="course-section space-y-8 border-b border-paper-300 pb-14">
+                <div>
+                    <div class="font-mono text-xs uppercase tracking-widest text-ws-blue mb-1">Module 03</div>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink-900">Capture Filters vs. Display Filters</h2>
+                </div>
+
+                <div class="space-y-4 text-ink-700 leading-relaxed">
+                    <p>
+                        The single biggest point of confusion for new Wireshark users is that <strong>Wireshark has two completely different filtering languages</strong>. Mixing up their syntax is guaranteed to turn your filter bar red.
+                    </p>
+
+                    <!-- Side-by-Side Comparison Table -->
+                    <div class="overflow-x-auto border border-paper-300 rounded">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead class="bg-paper-100 border-b border-paper-300 font-mono text-xs uppercase text-ink-800">
+                                <tr>
+                                    <th class="p-3 border-r border-paper-300">Feature</th>
+                                    <th class="p-3 border-r border-paper-300 text-ws-blue">Capture Filter (BPF)</th>
+                                    <th class="p-3 text-ws-blue">Display Filter</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-paper-200 bg-white">
+                                <tr>
+                                    <td class="p-3 font-medium border-r border-paper-200">When Applied</td>
+                                    <td class="p-3 border-r border-paper-200"><strong>Before</strong> packets are written to disk/RAM.</td>
+                                    <td class="p-3"><strong>After</strong> capture, to hide/show packets on screen.</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-medium border-r border-paper-200">Data Loss Risk</td>
+                                    <td class="p-3 border-r border-paper-200 text-red-700 font-medium">Permanent. Dropped packets are gone forever.</td>
+                                    <td class="p-3 text-green-800 font-medium">Zero. Clearing the filter brings all packets back.</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-medium border-r border-paper-200">Syntax Engine</td>
+                                    <td class="p-3 border-r border-paper-200 font-mono text-xs">Berkeley Packet Filter (libpcap)</td>
+                                    <td class="p-3 font-mono text-xs">Wireshark Dissector Engine (3,000+ protocols)</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-medium border-r border-paper-200">Example: Host IP</td>
+                                    <td class="p-3 border-r border-paper-200 font-mono text-xs bg-paper-50">host 192.168.1.50</td>
+                                    <td class="p-3 font-mono text-xs bg-paper-50">ip.addr == 192.168.1.50</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-medium border-r border-paper-200">Example: TCP Port</td>
+                                    <td class="p-3 border-r border-paper-200 font-mono text-xs bg-paper-50">tcp port 443</td>
+                                    <td class="p-3 font-mono text-xs bg-paper-50">tcp.port == 443</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-medium border-r border-paper-200">Example: Exclude</td>
+                                    <td class="p-3 border-r border-paper-200 font-mono text-xs bg-paper-50">not port 22</td>
+                                    <td class="p-3 font-mono text-xs bg-paper-50">!(tcp.port == 22)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3 class="font-serif text-xl font-semibold text-ink-900 pt-3">3.1 Deep Dive: Capture Filter Syntax (BPF)</h3>
+                    <p>
+                        Use Capture Filters when recording on a busy 10Gbps link or capturing overnight so your laptop doesn't run out of memory. BPF primitives combine <strong>type</strong> (<code class="font-mono text-xs">host</code>, <code class="font-mono text-xs">net</code>, <code class="font-mono text-xs">port</code>, <code class="font-mono text-xs">portrange</code>), <strong>direction</strong> (<code class="font-mono text-xs">src</code>, <code class="font-mono text-xs">dst</code>), and <strong>protocol</strong> (<code class="font-mono text-xs">ether</code>, <code class="font-mono text-xs">ip</code>, <code class="font-mono text-xs">tcp</code>, <code class="font-mono text-xs">udp</code>, <code class="font-mono text-xs">icmp</code>, <code class="font-mono text-xs">arp</code>):
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
+                        <div class="p-3 bg-paper-100 border border-paper-300 rounded">
+                            <div class="text-ws-blue font-semibold">src host 10.0.0.5 and dst port 80</div>
+                            <div class="text-ink-600 font-sans mt-1">Only capture HTTP traffic originating from 10.0.0.5.</div>
+                        </div>
+                        <div class="p-3 bg-paper-100 border border-paper-300 rounded">
+                            <div class="text-ws-blue font-semibold">net 192.168.1.0/24 and not arp</div>
+                            <div class="text-ink-600 font-sans mt-1">Capture subnet traffic while ignoring ARP chatter.</div>
+                        </div>
+                        <div class="p-3 bg-paper-100 border border-paper-300 rounded">
+                            <div class="text-ws-blue font-semibold">port 53 or port 853</div>
+                            <div class="text-ink-600 font-sans mt-1">Capture standard DNS and DNS-over-TLS.</div>
+                        </div>
+                        <div class="p-3 bg-paper-100 border border-paper-300 rounded">
+                            <div class="text-ws-blue font-semibold">tcp[tcpflags] &amp; (tcp-syn|tcp-rst) != 0</div>
+                            <div class="text-ink-600 font-sans mt-1">Capture only TCP SYN (new connections) or RST (resets).</div>
+                        </div>
+                    </div>
+
+                    <h3 class="font-serif text-xl font-semibold text-ink-900 pt-3">3.2 Deep Dive: Display Filter Syntax &amp; The Classic Beginner Trap</h3>
+                    <p>
+                        Display filters give you surgical precision across thousands of protocol fields. As you type into Wireshark's Display Filter bar, the background color gives instant feedback:
+                        <span class="px-1.5 py-0.5 rounded bg-ws-green border border-ws-greenBorder font-mono text-xs">Green</span> = Valid syntax,
+                        <span class="px-1.5 py-0.5 rounded bg-ws-red border border-ws-redBorder font-mono text-xs">Red</span> = Syntax error,
+                        <span class="px-1.5 py-0.5 rounded bg-ws-yellow border border-ws-yellowBorder font-mono text-xs">Yellow</span> = Valid syntax, but dangerous logic!
+                    </p>
+
+                    <div class="manual-warn p-4 rounded text-sm text-ink-900 space-y-2">
+                        <div class="font-mono font-bold text-xs uppercase tracking-wider text-red-800">⚠ The #1 Beginner Trap: Never Write <code class="bg-white px-1 py-0.5 rounded">ip.addr != 192.168.1.10</code></div>
+                        <p>
+                            Every IP packet contains <strong>two</strong> <code class="font-mono text-xs">ip.addr</code> fields: <code class="font-mono text-xs">ip.src</code> and <code class="font-mono text-xs">ip.dst</code>. If a packet travels between <code class="font-mono text-xs">192.168.1.10</code> and <code class="font-mono text-xs">8.8.8.8</code>, Wireshark evaluates <code class="font-mono text-xs">ip.addr != 192.168.1.10</code> as: <em>"Is either the source OR the destination not equal to 192.168.1.10?"</em> Since <code class="font-mono text-xs">8.8.8.8 != 192.168.1.10</code> is TRUE, the packet STILL SHOWS UP!
+                        </p>
+                        <p class="font-medium">
+                            Always negate the entire expression instead: <code class="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-red-300">!(ip.addr == 192.168.1.10)</code>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- INTERACTIVE WIDGET 3: LIVE FILTER SANDBOX & TESTER -->
+                <div class="bg-white border border-paper-300 rounded-md overflow-hidden shadow-xs">
+                    <div class="bg-paper-100 px-4 py-3 border-b border-paper-300 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-900">Interactive Lab 3.1: Dual Filter Sandbox</span>
+                            <p class="text-xs text-ink-500">Test both Display Filters and Capture Filters (BPF) against our 10-packet capture.</p>
+                        </div>
+                        <!-- Mode Switcher -->
+                        <div class="inline-flex rounded border border-paper-300 bg-paper-200 p-0.5 font-mono text-xs">
+                            <button id="mode-display-btn" onclick="setFilterMode('display')" class="px-3 py-1 rounded bg-white text-ink-900 font-semibold shadow-2xs transition-all">Display Filter</button>
+                            <button id="mode-capture-btn" onclick="setFilterMode('capture')" class="px-3 py-1 rounded text-ink-600 hover:text-ink-900 transition-all">Capture Filter (BPF)</button>
+                        </div>
+                    </div>
+
+                    <div class="p-4 space-y-4">
+                        <!-- Filter Input Box mimicking Wireshark's colored bar -->
+                        <div>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <div class="relative flex-1">
+                                    <input
+                                        type="text"
+                                        id="filter-sandbox-input"
+                                        oninput="evaluateSandboxFilter()"
+                                        placeholder="Type a display filter (e.g., tcp.port == 80 or dns or tcp.analysis.retransmission)..."
+                                        class="w-full font-mono text-xs px-3 py-2.5 rounded border-2 border-paper-300 bg-paper-50 focus:outline-none transition-colors"
+                                    />
+                                </div>
+                                <button onclick="clearSandboxFilter()" class="px-3 py-2 bg-paper-200 hover:bg-paper-300 text-ink-800 font-mono text-xs rounded border border-paper-300 transition-colors">
+                                    Clear
+                                </button>
+                            </div>
+                            <!-- Validation & Plain-English Translation Feedback -->
+                            <div id="filter-feedback-box" class="mt-2 text-xs font-mono px-3 py-2 rounded bg-paper-100 border border-paper-200 text-ink-700 flex items-center justify-between">
+                                <span>Status: Showing all 10 packets. Click a preset below or type your own expression.</span>
+                                <span id="filter-match-count" class="font-semibold">10 / 10 matched</span>
+                            </div>
+                        </div>
+
+                        <!-- Preset Chips -->
+                        <div id="filter-presets-container" class="flex flex-wrap gap-1.5 items-center">
+                            <!-- Populated by JS based on mode -->
+                        </div>
+
+                        <!-- Filtered Result Table -->
+                        <div class="border border-paper-300 rounded overflow-x-auto max-h-60 ws-scroll">
+                            <table class="w-full text-left border-collapse font-mono text-xs">
+                                <thead class="sticky top-0 bg-paper-100 border-b border-paper-300 text-ink-700">
+                                    <tr>
+                                        <th class="py-1.5 px-2.5 w-10">No.</th>
+                                        <th class="py-1.5 px-2.5 w-32">Source</th>
+                                        <th class="py-1.5 px-2.5 w-32">Destination</th>
+                                        <th class="py-1.5 px-2.5 w-20">Proto</th>
+                                        <th class="py-1.5 px-2.5">Info</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sandbox-table-body" class="divide-y divide-paper-200">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="markSectionComplete('module-3', this)" class="complete-btn font-mono text-xs px-3 py-1.5 border border-paper-300 bg-white hover:bg-paper-100 rounded text-ink-700 transition-colors">
+                        ✓ Complete Module 03
+                    </button>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MODULE 4: ESSENTIAL ANALYSIS WORKFLOWS & TROUBLESHOOTING PLAYBOOKS    -->
+            <!-- ===================================================================== -->
+            <section id="module-4" class="course-section space-y-8 border-b border-paper-300 pb-14">
+                <div>
+                    <div class="font-mono text-xs uppercase tracking-widest text-ws-blue mb-1">Module 04</div>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink-900">Analysis Workflows &amp; Troubleshooting Playbooks</h2>
+                </div>
+
+                <div class="space-y-6 text-ink-700 leading-relaxed">
+                    <div>
+                        <h3 class="font-serif text-xl font-semibold text-ink-900 mb-2">4.1 The TCP 3-Way Handshake &amp; Healthy vs. Sick Connections</h3>
+                        <p class="mb-3">
+                            Before any HTTP, SSH, or database data flows over TCP, client and server perform a three-packet ritual. Learning to spot a broken handshake takes 5 seconds and solves half of all connectivity tickets:
+                        </p>
+                        <div class="bg-paper-100 border border-paper-300 rounded p-4 font-mono text-xs space-y-2">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                                <span class="px-2 py-0.5 bg-ws-tcp border border-indigo-300 rounded font-semibold w-28 text-center">1. [SYN]</span>
+                                <span>Client → Server: "I want to connect. My initial Sequence Number is Seq=0."</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                                <span class="px-2 py-0.5 bg-ws-tcp border border-indigo-300 rounded font-semibold w-28 text-center">2. [SYN, ACK]</span>
+                                <span>Server → Client: "I hear you (Ack=1). My initial Sequence Number is Seq=0."</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                                <span class="px-2 py-0.5 bg-ws-tcp border border-indigo-300 rounded font-semibold w-28 text-center">3. [ACK]</span>
+                                <span>Client → Server: "Got it (Ack=1). Connection established—sending data now."</span>
+                            </div>
+                        </div>
+                        <p class="mt-3 text-sm">
+                            <strong>Diagnostic Rule:</strong> If you see <code class="font-mono text-xs">[SYN]</code> followed by <code class="font-mono text-xs">[TCP Retransmission] [SYN]</code> and never a <code class="font-mono text-xs">[SYN, ACK]</code>, a firewall is silently dropping your packets or the server is offline. If you see <code class="font-mono text-xs">[SYN]</code> followed immediately by <code class="font-mono text-xs bg-ws-red px-1">[RST, ACK]</code>, the server is alive, but no service is listening on that port (connection actively refused).
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="font-serif text-xl font-semibold text-ink-900 mb-2">4.2 Follow TCP / HTTP Stream</h3>
+                        <p class="mb-3">
+                            Reading a 50-packet file transfer one row at a time is painful. Right-clicking any TCP or HTTP packet and choosing <strong>Follow → TCP Stream</strong> stitches all payload bytes from that conversation together into a clean transcript—coloring client requests in <span class="text-red-700 font-semibold">Red</span> and server responses in <span class="text-ws-blue font-semibold">Blue</span>.
+                        </p>
+
+                        <!-- INTERACTIVE WIDGET 4: FOLLOW TCP STREAM VIEWER -->
+                        <div class="border border-paper-300 rounded-md overflow-hidden bg-white shadow-xs">
+                            <div class="bg-paper-100 px-4 py-2.5 border-b border-paper-300 flex items-center justify-between">
+                                <span class="font-mono text-xs font-semibold text-ink-900">Interactive Lab 4.1: Follow TCP Stream (tcp.stream eq 0)</span>
+                                <span class="font-mono text-[11px] text-ink-500">192.168.1.105:54122 ↔ 93.184.216.34:80</span>
+                            </div>
+                            <div class="p-4 font-mono text-xs leading-relaxed space-y-3 bg-[#FAFAFA] max-h-64 overflow-y-auto ws-scroll">
+                                <div class="text-red-800 bg-red-50/70 p-2.5 rounded border border-red-200/80 whitespace-pre-wrap">GET /api/v1/checkout HTTP/1.1
+Host: store.example.com
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
+Accept: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.demo_token</div>
+                                <div class="text-ws-darkblue bg-blue-50/70 p-2.5 rounded border border-blue-200/80 whitespace-pre-wrap">HTTP/1.1 200 OK
+Server: nginx/1.24.0
+Content-Type: application/json
+Content-Length: 54
+X-Response-Time: 18ms
+
+{"status":"confirmed","order_id":"ORD-8841","total":49.99}</div>
+                            </div>
+                            <div class="bg-paper-100 px-4 py-2 border-t border-paper-300 text-xs text-ink-600 flex flex-wrap justify-between gap-2">
+                                <span>1 client pkt (189 bytes), 1 server pkt (198 bytes), 1 turn.</span>
+                                <span class="font-mono text-ws-blue">Tip: Following a stream automatically applies filter: tcp.stream eq 0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="font-serif text-xl font-semibold text-ink-900 mb-2">4.3 Decoding Black &amp; Red Lines + Expert Information</h3>
+                        <p class="mb-3">
+                            When you open a capture and see rows with a <strong>dark charcoal/black background and red text</strong>, Wireshark's TCP dissector is flagging anomalies:
+                        </p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                            <div class="p-3.5 bg-white border border-paper-300 rounded">
+                                <div class="font-mono text-xs font-bold text-red-700">[TCP Retransmission]</div>
+                                <p class="text-ink-700 mt-1">The sender transmitted data, waited for an ACK, timed out, and had to send the exact same bytes again. Indicates packet loss on the path.</p>
+                            </div>
+                            <div class="p-3.5 bg-white border border-paper-300 rounded">
+                                <div class="font-mono text-xs font-bold text-red-700">[TCP Dup ACK #1, #2, #3]</div>
+                                <p class="text-ink-700 mt-1">The receiver got out-of-order packets and is shouting "I am still missing byte X!" Three Dup ACKs trigger a <strong>Fast Retransmission</strong>.</p>
+                            </div>
+                            <div class="p-3.5 bg-white border border-paper-300 rounded">
+                                <div class="font-mono text-xs font-bold text-red-700">[TCP ZeroWindow]</div>
+                                <p class="text-ink-700 mt-1">The receiving application's memory buffer is 100% full (<code class="font-mono text-xs">Win=0</code>). The sender must pause until a <code class="font-mono text-xs">[TCP Window Update]</code> arrives. Classic sign of an overloaded server CPU/disk, not a network issue!</p>
+                            </div>
+                            <div class="p-3.5 bg-white border border-paper-300 rounded">
+                                <div class="font-mono text-xs font-bold text-ws-blue">Analyze → Expert Information</div>
+                                <p class="text-ink-700 mt-1">Instead of scrolling through 100,000 packets manually, open <strong>Analyze → Expert Information</strong> to get an instant severity-ranked summary of every Error, Warning, and Note in the file.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="font-serif text-xl font-semibold text-ink-900 mb-2">4.4 The Statistics Menu: Triage at 30,000 Feet</h3>
+                        <p>
+                            When handed a massive 500MB capture file, never read packet #1 first. Start in the <strong>Statistics</strong> menu:
+                        </p>
+                        <ul class="list-disc pl-5 space-y-1.5 mt-2 text-sm">
+                            <li><strong>Statistics → Protocol Hierarchy:</strong> Shows percentage breakdown of every protocol. Instantly reveals if 60% of bandwidth is unexpectedly SMB file sharing or BitTorrent.</li>
+                            <li><strong>Statistics → Conversations:</strong> Lists every IP-to-IP and TCP/UDP port pair sorted by bytes or packets. Click the <em>Bytes</em> column header to find the "top talkers" saturating your link.</li>
+                            <li><strong>Statistics → I/O Graphs:</strong> Plots packets/sec or bits/sec over time. Add a second line with filter <code class="font-mono text-xs">tcp.analysis.flags</code> in red to see if throughput drops correlate with packet loss spikes.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="markSectionComplete('module-4', this)" class="complete-btn font-mono text-xs px-3 py-1.5 border border-paper-300 bg-white hover:bg-paper-100 rounded text-ink-700 transition-colors">
+                        ✓ Complete Module 04
+                    </button>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MODULE 5: PRACTICAL CASE STUDIES & FINAL CERTIFICATION QUIZ           -->
+            <!-- ===================================================================== -->
+            <section id="module-5" class="course-section space-y-10">
+                <div>
+                    <div class="font-mono text-xs uppercase tracking-widest text-ws-blue mb-1">Module 05</div>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink-900">Field Case Studies &amp; Practitioner Assessment</h2>
+                    <p class="text-ink-700 mt-2">Apply what you have learned to four real-world incident tickets, then complete the 10-question assessment to generate your Field Manual completion certificate.</p>
+                </div>
+
+                <!-- PART A: 4 INTERACTIVE REAL-WORLD CASE STUDIES -->
+                <div class="space-y-4">
+                    <h3 class="font-serif text-xl font-semibold text-ink-900">5.1 Interactive Incident Triage Scenarios</h3>
+                    <div id="case-studies-container" class="space-y-4">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- PART B: 10-QUESTION CERTIFICATION EXAM -->
+                <div class="bg-white border border-paper-300 rounded-md overflow-hidden shadow-xs">
+                    <div class="bg-paper-100 px-5 py-4 border-b border-paper-300 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="font-mono text-xs font-semibold uppercase tracking-wider text-ws-blue">Final Verification</span>
+                            <h3 class="font-serif text-xl font-bold text-ink-900">Wireshark Practitioner Assessment (10 Questions)</h3>
+                        </div>
+                        <span class="font-mono text-xs text-ink-600">Passing Score: 80% (8/10)</span>
+                    </div>
+
+                    <form id="exam-form" class="p-5 sm:p-6 space-y-6" onsubmit="gradeExam(event)">
+                        <div id="quiz-questions-container" class="space-y-6">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <div class="pt-4 border-t border-paper-300 flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-2">
+                                <label for="student-name-input" class="font-mono text-xs text-ink-700">Name for Certificate:</label>
+                                <input type="text" id="student-name-input" placeholder="e.g., Alex Rivera" class="font-sans text-sm px-3 py-1.5 border border-paper-300 rounded bg-paper-50 focus:outline-none focus:border-ws-blue" />
+                            </div>
+                            <button type="submit" class="font-mono text-xs font-semibold px-5 py-2.5 bg-ws-blue hover:bg-ws-darkblue text-white rounded transition-colors cursor-pointer">
+                                Submit &amp; Grade Assessment
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Exam Results & Printable Certificate -->
+                    <div id="exam-result-panel" class="hidden p-6 border-t border-paper-300 bg-paper-50 space-y-6">
+                        <div id="exam-score-banner" class="p-4 rounded border"></div>
+
+                        <!-- Printable Certificate -->
+                        <div id="certificate-printable" class="hidden bg-white border-4 double border-ink-900 p-8 text-center space-y-4 max-w-2xl mx-auto shadow-sm">
+                            <div class="font-mono text-xs uppercase tracking-[0.25em] text-ws-blue">Certificate of Technical Proficiency</div>
+                            <h4 class="font-serif text-3xl font-bold text-ink-900">Wireshark Packet Analysis</h4>
+                            <p class="text-sm text-ink-600">This certifies that</p>
+                            <div id="cert-student-name" class="font-serif text-2xl italic font-semibold text-ink-900 border-b border-ink-400 inline-block px-8 pb-1">
+                                Network Practitioner
+                            </div>
+                            <p class="text-sm text-ink-700 max-w-lg mx-auto leading-relaxed">
+                                has successfully completed the <strong>Wireshark Field Manual &amp; Interactive Lab</strong>, demonstrating applied mastery of packet encapsulation, the 3-pane dissector interface, BPF capture filters, display filters, TCP stream reconstruction, and network fault triage.
+                            </p>
+                            <div class="pt-4 flex items-center justify-between text-xs font-mono text-ink-500 border-t border-paper-200">
+                                <span id="cert-date">Issued: Nov 2026</span>
+                                <span id="cert-score-tag">Score: 10/10</span>
+                                <span>ID: WS-FM-4402</span>
+                            </div>
+                        </div>
+
+                        <div id="cert-actions" class="hidden text-center">
+                            <button onclick="window.print()" class="font-mono text-xs px-4 py-2 bg-ink-900 text-white hover:bg-ws-blue rounded transition-colors">
+                                🖨 Print / Save Certificate as PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- JAVASCRIPT: INTERACTIVE SIMULATORS, FILTER ENGINE, LABS & PROGRESS        -->
+    <!-- ========================================================================= -->
+    <script>
+        /* -------------------------------------------------------------------------
+           1. COURSE PROGRESS TRACKING (localStorage)
+           ------------------------------------------------------------------------- */
+        const SECTIONS = ['preface', 'module-1', 'module-2', 'module-3', 'module-4', 'module-5'];
+        let completedSections = JSON.parse(localStorage.getItem('ws_course_completed') || '[]');
+
+        function updateProgressUI() {
+            const pct = Math.round((completedSections.length / SECTIONS.length) * 100);
+            const bar = document.getElementById('top-progress-bar');
+            const text = document.getElementById('top-progress-text');
+            if (bar) bar.style.width = pct + '%';
+            if (text) text.textContent = pct + '%';
+
+            SECTIONS.forEach(sec => {
+                const tocItem = document.querySelector(`.toc-item[data-section="${sec}"] .status-dot`);
+                const btn = document.querySelector(`#${sec} .complete-btn`);
+                if (completedSections.includes(sec)) {
+                    if (tocItem) {
+                        tocItem.classList.remove('bg-paper-300');
+                        tocItem.classList.add('bg-green-600');
+                    }
+                    if (btn) {
+                        btn.textContent = '✓ Completed';
+                        btn.classList.add('bg-ws-green', 'border-ws-greenBorder', 'text-ink-900', 'font-semibold');
+                    }
+                }
+            });
+        }
+
+        function markSectionComplete(sectionId, btnEl) {
+            if (!completedSections.includes(sectionId)) {
+                completedSections.push(sectionId);
+                localStorage.setItem('ws_course_completed', JSON.stringify(completedSections));
+            }
+            updateProgressUI();
+        }
+
+        function resetProgress() {
+            completedSections = [];
+            localStorage.removeItem('ws_course_completed');
+            location.reload();
+        }
+
+        /* -------------------------------------------------------------------------
+           2. MODULE 1: PACKET ENCAPSULATION VISUALIZER
+           ------------------------------------------------------------------------- */
+        const ENCAP_DATA = {
+            eth: {
+                title: 'Layer 2 — Ethernet II Frame Header (Bytes 0–13)',
+                role: 'Delivers the frame across the local physical/Wi-Fi hop using 48-bit MAC addresses.',
+                fields: [
+                    { name: 'Destination MAC', bytes: '00:1a:2b:3c:4d:5e', offset: 'Bytes 0–5', note: 'Next-hop router or local switch destination' },
+                    { name: 'Source MAC', bytes: 'a4:83:e7:11:22:33', offset: 'Bytes 6–11', note: 'Your laptop NIC hardware address' },
+                    { name: 'EtherType', bytes: '0x0800 (IPv4)', offset: 'Bytes 12–13', note: 'Tells receiver the payload inside is IPv4 (0x0806 = ARP)' }
+                ],
+                hex: '00 1a 2b 3c 4d 5e a4 83 e7 11 22 33 08 00'
+            },
+            ip: {
+                title: 'Layer 3 — Internet Protocol v4 Header (Bytes 14–33)',
+                role: 'Routes the packet across multiple networks from end-to-end using logical IP addresses.',
+                fields: [
+                    { name: 'Version & Header Len', bytes: '0x45 (IPv4, 20B)', offset: 'Byte 14', note: '4 = IPv4; 5 * 4 bytes = 20-byte header' },
+                    { name: 'TTL (Time to Live)', bytes: '64 (0x40)', offset: 'Byte 22', note: 'Decrements by 1 at each router to prevent infinite loops' },
+                    { name: 'Protocol', bytes: '6 (0x06 = TCP)', offset: 'Byte 23', note: '1 = ICMP, 6 = TCP, 17 = UDP' },
+                    { name: 'Source → Dest IP', bytes: '192.168.1.105 → 93.184.216.34', offset: 'Bytes 26–33', note: 'End-to-end host addresses' }
+                ],
+                hex: '45 00 00 6b 1c 46 40 00 40 06 b1 e6 c0 a8 01 69 5d b8 d8 22'
+            },
+            tcp: {
+                title: 'Layer 4 — Transmission Control Protocol Header (Bytes 34–53)',
+                role: 'Provides reliable, ordered delivery via ports, sequence numbers, and acknowledgments.',
+                fields: [
+                    { name: 'Source → Dest Port', bytes: '54122 → 80', offset: 'Bytes 34–37', note: 'Ephemeral client port to well-known HTTP port 80' },
+                    { name: 'Sequence / Ack Num', bytes: 'Seq=1, Ack=1', offset: 'Bytes 38–45', note: 'Tracks exact byte stream position' },
+                    { name: 'TCP Flags', bytes: '0x018 [PSH, ACK]', offset: 'Byte 47', note: 'PSH pushes data immediately to application; ACK confirms receipt' },
+                    { name: 'Window Size', bytes: '65535 bytes', offset: 'Bytes 48–49', note: 'Flow-control receive buffer capacity' }
+                ],
+                hex: 'd3 6a 00 50 00 00 00 01 00 00 00 01 50 18 ff ff 8a 12 00 00'
+            },
+            http: {
+                title: 'Layer 7 — HTTP Application Payload (Bytes 54–120)',
+                role: 'The actual human-readable application request carried inside the TCP segment.',
+                fields: [
+                    { name: 'Request Line', bytes: 'GET /index.html HTTP/1.1\\r\\n', offset: 'Bytes 54–79', note: 'HTTP method, URI path, and protocol version' },
+                    { name: 'Host Header', bytes: 'Host: example.com\\r\\n\\r\\n', offset: 'Bytes 80–120', note: 'Identifies virtual host on shared web servers' }
+                ],
+                hex: '47 45 54 20 2f 69 6e 64 65 78 2e 68 74 6d 6c 20 48 54 54 50 2f 31 2e 31 0d 0a 48 6f 73 74 3a 20 65 78 61 6d 70 6c 65 2e 63 6f 6d 0d 0a 0d 0a'
+            }
+        };
+
+        function selectEncapLayer(layerKey) {
+            document.querySelectorAll('.encap-btn').forEach(btn => {
+                btn.classList.remove('border-2', 'border-ws-blue', 'bg-ws-dns', 'font-semibold', 'text-ink-900');
+                btn.classList.add('border', 'border-paper-300', 'bg-paper-100', 'text-ink-700');
+            });
+            const active = document.getElementById('encap-btn-' + layerKey);
+            if (active) {
+                active.classList.remove('border', 'border-paper-300', 'bg-paper-100', 'text-ink-700');
+                active.classList.add('border-2', 'border-ws-blue', 'bg-ws-dns', 'font-semibold', 'text-ink-900');
+            }
+
+            const data = ENCAP_DATA[layerKey];
+            const panel = document.getElementById('encap-detail-panel');
+            panel.innerHTML = `
+                <div class="space-y-2.5">
+                    <div class="font-serif font-bold text-base text-ink-900">${data.title}</div>
+                    <p class="text-xs text-ink-700">${data.role}</p>
+                    <div class="space-y-1.5 pt-1">
+                        ${data.fields.map(f => `
+                            <div class="text-xs bg-white p-2 rounded border border-paper-200">
+                                <div class="flex justify-between font-mono">
+                                    <span class="font-semibold text-ink-900">${f.name}</span>
+                                    <span class="text-ws-blue">${f.offset}</span>
+                                </div>
+                                <div class="font-mono text-ink-800 mt-0.5">${f.bytes}</div>
+                                <div class="text-ink-500 text-[11px] mt-0.5">${f.note}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="flex flex-col justify-between bg-white p-3 rounded border border-paper-200">
+                    <div>
+                        <div class="font-mono text-[11px] uppercase tracking-wider text-ink-500 mb-2">Raw Hexadecimal Wire Slice</div>
+                        <div class="font-mono text-xs leading-relaxed text-ink-900 bg-paper-100 p-3 rounded border border-paper-200 break-all">
+                            ${data.hex}
+                        </div>
+                    </div>
+                    <div class="text-[11px] text-ink-500 mt-3 pt-2 border-t border-paper-200">
+                        Notice how Wireshark reads these exact hex offsets to populate the middle Protocol Tree pane.
+                    </div>
+                </div>
+            `;
+        }
+
+        /* -------------------------------------------------------------------------
+           3. SHARED REALISTIC 10-PACKET DATASET (Used in Module 2 & Module 3)
+           ------------------------------------------------------------------------- */
+        const PACKETS = [
+            {
+                no: 1, time: 0.000000, delta: 0.000000,
+                src: '192.168.1.105', dst: 'Broadcast', proto: 'ARP', len: 42,
+                rowClass: 'bg-ws-arp text-ink-900',
+                port: null, tcpFlags: '', isErr: false,
+                info: 'Who has 192.168.1.1? Tell 192.168.1.105',
+                tree: [
+                    { title: 'Frame 1: 42 bytes on wire (336 bits)', range: [0, 41], children: ['Arrival Time: Nov 23, 2026 19:14:01.000000', '[Time delta from previous captured frame: 0.000000s]'] },
+                    { title: 'Ethernet II, Src: Apple_11:22:33 (a4:83:e7:11:22:33), Dst: Broadcast (ff:ff:ff:ff:ff:ff)', range: [0, 13], children: ['Destination: ff:ff:ff:ff:ff:ff', 'Source: a4:83:e7:11:22:33', 'Type: ARP (0x0806)'] },
+                    { title: 'Address Resolution Protocol (request)', range: [14, 41], children: ['Opcode: request (1)', 'Sender MAC address: a4:83:e7:11:22:33', 'Sender IP address: 192.168.1.105', 'Target IP address: 192.168.1.1'] }
+                ],
+                hex: 'ff ff ff ff ff ff a4 83 e7 11 22 33 08 06 00 01 08 00 06 04 00 01 a4 83 e7 11 22 33 c0 a8 01 69 00 00 00 00 00 00 c0 a8 01 01'
+            },
+            {
+                no: 2, time: 0.001420, delta: 0.001420,
+                src: '192.168.1.1', dst: '192.168.1.105', proto: 'ARP', len: 60,
+                rowClass: 'bg-ws-arp text-ink-900',
+                port: null, tcpFlags: '', isErr: false,
+                info: '192.168.1.1 is at 00:1a:2b:3c:4d:5e',
+                tree: [
+                    { title: 'Frame 2: 60 bytes on wire (480 bits)', range: [0, 41], children: ['[Time delta from previous captured frame: 0.001420s]'] },
+                    { title: 'Ethernet II, Src: Cisco_3c:4d:5e (00:1a:2b:3c:4d:5e), Dst: Apple_11:22:33', range: [0, 13], children: ['Destination: a4:83:e7:11:22:33', 'Source: 00:1a:2b:3c:4d:5e', 'Type: ARP (0x0806)'] },
+                    { title: 'Address Resolution Protocol (reply)', range: [14, 41], children: ['Opcode: reply (2)', 'Sender MAC address: 00:1a:2b:3c:4d:5e', 'Sender IP address: 192.168.1.1'] }
+                ],
+                hex: 'a4 83 e7 11 22 33 00 1a 2b 3c 4d 5e 08 06 00 01 08 00 06 04 00 02 00 1a 2b 3c 4d 5e c0 a8 01 01 a4 83 e7 11 22 33 c0 a8 01 69'
+            },
+            {
+                no: 3, time: 0.004100, delta: 0.002680,
+                src: '192.168.1.105', dst: '8.8.8.8', proto: 'DNS', len: 74,
+                rowClass: 'bg-ws-dns text-ink-900',
+                port: 53, tcpFlags: '', isErr: false,
+                info: 'Standard query 0x4a1f A store.example.com',
+                tree: [
+                    { title: 'Frame 3: 74 bytes on wire', range: [0, 58], children: ['[Time delta: 0.002680s]'] },
+                    { title: 'Internet Protocol Version 4, Src: 192.168.1.105, Dst: 8.8.8.8', range: [14, 33], children: ['Protocol: UDP (17)', 'Source Address: 192.168.1.105', 'Destination Address: 8.8.8.8'] },
+                    { title: 'User Datagram Protocol, Src Port: 51920, Dst Port: 53', range: [34, 41], children: ['Source Port: 51920', 'Destination Port: 53'] },
+                    { title: 'Domain Name System (query)', range: [42, 58], children: ['Transaction ID: 0x4a1f', 'Queries: store.example.com: type A, class IN'] }
+                ],
+                hex: '00 1a 2b 3c 4d 5e a4 83 e7 11 22 33 08 00 45 00 00 3c 11 22 00 00 40 11 9a 21 c0 a8 01 69 08 08 08 08 ca d0 00 35 00 28 12 34 4a 1f 01 00 00 01 00 00 00 00 00 00 05 73 74 6f 72 65'
+            },
+            {
+                no: 4, time: 0.018500, delta: 0.014400,
+                src: '8.8.8.8', dst: '192.168.1.105', proto: 'DNS', len: 90,
+                rowClass: 'bg-ws-dns text-ink-900',
+                port: 53, tcpFlags: '', isErr: false,
+                info: 'Standard query response 0x4a1f A store.example.com A 93.184.216.34',
+                tree: [
+                    { title: 'Frame 4: 90 bytes on wire', range: [0, 58], children: ['[Time delta: 0.014400s]'] },
+                    { title: 'Internet Protocol Version 4, Src: 8.8.8.8, Dst: 192.168.1.105', range: [14, 33], children: ['Source Address: 8.8.8.8', 'Destination Address: 192.168.1.105'] },
+                    { title: 'Domain Name System (response)', range: [42, 58], children: ['Transaction ID: 0x4a1f', '[Request In: 3]', '[Time: 0.014400s]', 'Answers: store.example.com: type A, addr 93.184.216.34'] }
+                ],
+                hex: 'a4 83 e7 11 22 33 00 1a 2b 3c 4d 5e 08 00 45 00 00 4c 22 33 00 00 39 11 88 10 08 08 08 08 c0 a8 01 69 00 35 ca d0 00 38 56 78 4a 1f 81 80 00 01 00 01 00 00 00 00 5d b8 d8 22'
+            },
+            {
+                no: 5, time: 0.020100, delta: 0.001600,
+                src: '192.168.1.105', dst: '93.184.216.34', proto: 'TCP', len: 66,
+                rowClass: 'bg-ws-tcp text-ink-900',
+                port: 80, tcpFlags: 'SYN', isErr: false,
+                info: '54122 → 80 [SYN] Seq=0 Win=65535 Len=0 MSS=1460',
+                tree: [
+                    { title: 'Frame 5: 66 bytes on wire (Handshake Step 1/3)', range: [0, 53], children: ['[Time delta: 0.001600s]'] },
+                    { title: 'Internet Protocol Version 4, Src: 192.168.1.105, Dst: 93.184.216.34', range: [14, 33], children: ['Protocol: TCP (6)', 'Source: 192.168.1.105', 'Destination: 93.184.216.34'] },
+                    { title: 'Transmission Control Protocol, Src Port: 54122, Dst Port: 80, Seq: 0, Len: 0', range: [34, 53], children: ['[Stream index: 0]', 'Sequence Number (raw): 3190211044', '[Sequence Number (relative): 0]', 'Flags: 0x002 (SYN)', 'Window: 65535'] }
+                ],
+                hex: '00 1a 2b 3c 4d 5e a4 83 e7 11 22 33 08 00 45 00 00 34 3a 10 40 00 40 06 71 22 c0 a8 01 69 5d b8 d8 22 d3 6a 00 50 be 26 b9 e4 00 00 00 00 80 02 ff ff 33 44 00 00'
+            },
+            {
+                no: 6, time: 0.041200, delta: 0.021100,
+                src: '93.184.216.34', dst: '192.168.1.105', proto: 'TCP', len: 66,
+                rowClass: 'bg-ws-tcp text-ink-900',
+                port: 80, tcpFlags: 'SYN,ACK', isErr: false,
+                info: '80 → 54122 [SYN, ACK] Seq=0 Ack=1 Win=65535 Len=0',
+                tree: [
+                    { title: 'Frame 6: 66 bytes on wire (Handshake Step 2/3)', range: [0, 53], children: ['[Time delta: 0.021100s — Round Trip Time (RTT) is 21.1ms]'] },
+                    { title: 'Transmission Control Protocol, Src Port: 80, Dst Port: 54122, Seq: 0, Ack: 1', range: [34, 53], children: ['[Stream index: 0]', '[Sequence Number (relative): 0]', '[Acknowledgment Number (relative): 1]', 'Flags: 0x012 (SYN, ACK)'] }
+                ],
+                hex: 'a4 83 e7 11 22 33 00 1a 2b 3c 4d 5e 08 00 45 00 00 34 00 00 40 00 35 06 b6 32 5d b8 d8 22 c0 a8 01 69 00 50 d3 6a 08 11 22 33 be 26 b9 e5 80 12 ff ff 55 66 00 00'
+            },
+            {
+                no: 7, time: 0.041450, delta: 0.000250,
+                src: '192.168.1.105', dst: '93.184.216.34', proto: 'TCP', len: 54,
+                rowClass: 'bg-ws-tcp text-ink-900',
+                port: 80, tcpFlags: 'ACK', isErr: false,
+                info: '54122 → 80 [ACK] Seq=1 Ack=1 Win=65535 Len=0',
+                tree: [
+                    { title: 'Frame 7: 54 bytes on wire (Handshake Step 3/3)', range: [0, 53], children: ['[Time delta: 0.000250s]'] },
+                    { title: 'Transmission Control Protocol, Src Port: 54122, Dst Port: 80, Seq: 1, Ack: 1', range: [34, 53], children: ['[Stream index: 0]', 'Flags: 0x010 (ACK)', 'Window: 65535'] }
+                ],
+                hex: '00 1a 2b 3c 4d 5e a4 83 e7 11 22 33 08 00 45 00 00 28 3a 11 40 00 40 06 71 2d c0 a8 01 69 5d b8 d8 22 d3 6a 00 50 be 26 b9 e5 08 11 22 34 50 10 ff ff 77 88 00 00'
+            },
+            {
+                no: 8, time: 0.042100, delta: 0.000650,
+                src: '192.168.1.105', dst: '93.184.216.34', proto: 'HTTP', len: 121,
+                rowClass: 'bg-ws-http text-ink-900',
+                port: 80, tcpFlags: 'PSH,ACK', isErr: false,
+                info: 'GET /api/v1/checkout HTTP/1.1',
+                tree: [
+                    { title: 'Frame 8: 121 bytes on wire', range: [0, 81], children: ['[Time delta: 0.000650s]'] },
+                    { title: 'Transmission Control Protocol, Src Port: 54122, Dst Port: 80, Seq: 1, Ack: 1, Len: 67', range: [34, 53], children: ['[Stream index: 0]', 'Flags: 0x018 (PSH, ACK)'] },
+                    { title: 'Hypertext Transfer Protocol', range: [54, 81], children: ['GET /api/v1/checkout HTTP/1.1\\r\\n', 'Host: store.example.com\\r\\n'] }
+                ],
+                hex: '00 1a 2b 3c 4d 5e a4 83 e7 11 22 33 08 00 45 00 00 6b 3a 12 40 00 40 06 70 e9 c0 a8 01 69 5d b8 d8 22 d3 6a 00 50 be 26 b9 e5 08 11 22 34 50 18 ff ff 99 aa 00 00 47 45 54 20 2f 61 70 69 2f 76 31 2f 63 68 65 63 6b 6f 75 74 20 48 54 54 50'
+            },
+            {
+                no: 9, time: 0.254800, delta: 0.212700,
+                src: '192.168.1.105', dst: '93.184.216.34', proto: 'TCP', len: 121,
+                rowClass: 'bg-ws-err text-ws-errText font-semibold',
+                port: 80, tcpFlags: 'PSH,ACK', isErr: true,
+                info: '[TCP Retransmission] 54122 → 80 [PSH, ACK] Seq=1 Ack=1 Len=67',
+                tree: [
+                    { title: 'Frame 9: 121 bytes on wire', range: [0, 81], children: ['[Time delta: 0.212700s — 212ms timeout elapsed without ACK!]'] },
+                    { title: 'Transmission Control Protocol, Src Port: 54122, Dst Port: 80, Seq: 1, Ack: 1, Len: 67', range: [34, 53], children: ['[SEQ/ACK analysis]', '[This frame is a (suspected) retransmission]', '[The RTO for this segment was: 0.212700 seconds]'] }
+                ],
+                hex: '00 1a 2b 3c 4d 5e a4 83 e7 11 22 33 08 00 45 00 00 6b 3a 13 40 00 40 06 70 e8 c0 a8 01 69 5d b8 d8 22 d3 6a 00 50 be 26 b9 e5 08 11 22 34 50 18 ff ff 99 aa 00 00 47 45 54 20 2f 61 70 69 2f 76 31 2f 63 68 65 63 6b 6f 75 74 20 48 54 54 50'
+            },
+            {
+                no: 10, time: 0.273100, delta: 0.018300,
+                src: '93.184.216.34', dst: '192.168.1.105', proto: 'HTTP', len: 112,
+                rowClass: 'bg-ws-http text-ink-900',
+                port: 80, tcpFlags: 'PSH,ACK', isErr: false,
+                info: 'HTTP/1.1 200 OK (application/json)',
+                tree: [
+                    { title: 'Frame 10: 112 bytes on wire', range: [0, 72], children: ['[Time delta: 0.018300s]'] },
+                    { title: 'Transmission Control Protocol, Src Port: 80, Dst Port: 54122, Seq: 1, Ack: 68, Len: 58', range: [34, 53], children: ['[Stream index: 0]', 'Flags: 0x018 (PSH, ACK)'] },
+                    { title: 'Hypertext Transfer Protocol', range: [54, 72], children: ['HTTP/1.1 200 OK\\r\\n', '[Request in frame: 9]', '[Time since request: 0.018300 seconds]'] }
+                ],
+                hex: 'a4 83 e7 11 22 33 00 1a 2b 3c 4d 5e 08 00 45 00 00 62 00 01 40 00 35 06 b6 03 5d b8 d8 22 c0 a8 01 69 00 50 d3 6a 08 11 22 34 be 26 ba 28 50 18 ff ff 11 22 00 00 48 54 54 50 2f 31 2e 31 20 32 30 30 20 4f 4b 0d 0a'
+            }
+        ];
+
+        let selectedPacketNo = 1;
+
+        function renderPacketList() {
+            const tbody = document.getElementById('ws-sim-packet-list');
+            const timeFmt = document.getElementById('ws-time-format').value;
+            tbody.innerHTML = PACKETS.map(pkt => {
+                const isSelected = pkt.no === selectedPacketNo;
+                const timeVal = timeFmt === 'delta' ? pkt.delta.toFixed(6) : pkt.time.toFixed(6);
+                const rowStyle = isSelected
+                    ? 'bg-ws-blue text-white font-semibold'
+                    : pkt.rowClass;
+                return `
+                    <tr onclick="selectSimPacket(${pkt.no})" class="${rowStyle} hover:opacity-90 transition-opacity">
+                        <td class="py-1 px-2.5 border-r border-black/10">${pkt.no}</td>
+                        <td class="py-1 px-2.5 border-r border-black/10">${timeVal}</td>
+                        <td class="py-1 px-2.5 border-r border-black/10">${pkt.src}</td>
+                        <td class="py-1 px-2.5 border-r border-black/10">${pkt.dst}</td>
+                        <td class="py-1 px-2.5 border-r border-black/10">${pkt.proto}</td>
+                        <td class="py-1 px-2.5 border-r border-black/10">${pkt.len}</td>
+                        <td class="py-1 px-2.5">${pkt.info}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function selectSimPacket(no, highlightRange = null) {
+            selectedPacketNo = no;
+            renderPacketList();
+
+            const pkt = PACKETS.find(p => p.no === no);
+            document.getElementById('ws-status-selected').textContent = `Selected: Packet ${pkt.no} (${pkt.proto} • ${pkt.len} bytes)`;
+
+            // Render Pane 2: Protocol Tree
+            const detailsPane = document.getElementById('ws-sim-details-pane');
+            detailsPane.innerHTML = pkt.tree.map((node, idx) => `
+                <div class="mb-1.5">
+                    <div onclick="selectSimPacket(${pkt.no}, [${node.range[0]}, ${node.range[1]}])"
+                         class="cursor-pointer py-0.5 px-1.5 rounded hover:bg-ws-dns flex items-center gap-1.5 ${highlightRange && highlightRange[0] === node.range[0] && highlightRange[1] === node.range[1] ? 'bg-ws-blue text-white' : 'text-ink-900 font-medium'}">
+                        <span>▼</span>
+                        <span>${node.title}</span>
+                    </div>
+                    <div class="pl-6 pt-0.5 space-y-0.5 text-ink-700 text-[11px]">
+                        ${node.children.map(c => `<div>• ${c}</div>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            // Render Pane 3: Hex + ASCII Bytes
+            const bytesArr = pkt.hex.split(' ');
+            let linesHtml = '';
+            for (let i = 0; i < bytesArr.length; i += 16) {
+                const slice = bytesArr.slice(i, i + 16);
+                const offsetStr = i.toString(16).padStart(4, '0');
+                const hexSpans = slice.map((b, idx) => {
+                    const byteIdx = i + idx;
+                    const inRange = highlightRange && byteIdx >= highlightRange[0] && byteIdx <= highlightRange[1];
+                    return `<span class="hex-byte px-0.5 rounded ${inRange ? 'bg-ws-blue text-white font-bold' : ''}">${b}</span>`;
+                }).join(' ');
+                const padSpaces = '   '.repeat(16 - slice.length);
+                const asciiStr = slice.map((b, idx) => {
+                    const code = parseInt(b, 16);
+                    const ch = (code >= 32 && code <= 126) ? String.fromCharCode(code) : '.';
+                    const byteIdx = i + idx;
+                    const inRange = highlightRange && byteIdx >= highlightRange[0] && byteIdx <= highlightRange[1];
+                    return `<span class="${inRange ? 'bg-ws-blue text-white font-bold' : ''}">${ch}</span>`;
+                }).join('');
+
+                linesHtml += `
+                    <div class="flex gap-4 leading-5">
+                        <span class="text-ink-400 select-none">${offsetStr}</span>
+                        <span class="whitespace-pre">${hexSpans}${padSpaces}</span>
+                        <span class="text-ink-700 border-l border-paper-300 pl-3 whitespace-pre">${asciiStr}</span>
+                    </div>
+                `;
+            }
+            document.getElementById('ws-sim-bytes-pane').innerHTML = linesHtml;
+        }
+
+        /* -------------------------------------------------------------------------
+           4. MODULE 3: DUAL FILTER SANDBOX (DISPLAY & CAPTURE BPF)
+           ------------------------------------------------------------------------- */
+        let currentFilterMode = 'display';
+
+        const FILTER_PRESETS = {
+            display: [
+                { label: 'dns', desc: 'Show only DNS queries & responses' },
+                { label: 'http', desc: 'Show only HTTP application traffic' },
+                { label: 'tcp.port == 80', desc: 'Show all TCP traffic on port 80' },
+                { label: 'tcp.analysis.retransmission', desc: 'Isolate retransmitted TCP packets' },
+                { label: 'ip.addr == 8.8.8.8', desc: 'Show traffic to or from Google DNS (8.8.8.8)' },
+                { label: '!(ip.addr == 192.168.1.1)', desc: 'Properly exclude gateway 192.168.1.1' },
+                { label: 'ip.addr != 192.168.1.105', desc: '⚠ Beginner Trap Demo!' }
+            ],
+            capture: [
+                { label: 'port 53', desc: 'BPF: Capture only UDP/TCP port 53 (DNS)' },
+                { label: 'tcp port 80', desc: 'BPF: Capture only TCP traffic on port 80' },
+                { label: 'host 8.8.8.8', desc: 'BPF: Capture packets to/from 8.8.8.8' },
+                { label: 'not arp', desc: 'BPF: Ignore all ARP broadcast/reply frames' },
+                { label: 'tcp[tcpflags] & tcp-syn != 0', desc: 'BPF: Capture only TCP packets with SYN flag set' }
+            ]
+        };
+
+        function setFilterMode(mode) {
+            currentFilterMode = mode;
+            const dBtn = document.getElementById('mode-display-btn');
+            const cBtn = document.getElementById('mode-capture-btn');
+            const input = document.getElementById('filter-sandbox-input');
+
+            if (mode === 'display') {
+                dBtn.className = 'px-3 py-1 rounded bg-white text-ink-900 font-semibold shadow-2xs transition-all';
+                cBtn.className = 'px-3 py-1 rounded text-ink-600 hover:text-ink-900 transition-all';
+                input.placeholder = 'Type a Display Filter (e.g., tcp.port == 80, dns, tcp.analysis.retransmission)...';
+            } else {
+                cBtn.className = 'px-3 py-1 rounded bg-white text-ink-900 font-semibold shadow-2xs transition-all';
+                dBtn.className = 'px-3 py-1 rounded text-ink-600 hover:text-ink-900 transition-all';
+                input.placeholder = 'Type a Capture Filter BPF (e.g., host 8.8.8.8, tcp port 80, not arp)...';
+            }
+
+            renderFilterPresets();
+            clearSandboxFilter();
+        }
+
+        function renderFilterPresets() {
+            const container = document.getElementById('filter-presets-container');
+            const presets = FILTER_PRESETS[currentFilterMode];
+            container.innerHTML = `<span class="font-mono text-[11px] text-ink-500 mr-1">Try preset:</span>` +
+                presets.map(p => `
+                    <button type="button" onclick="applyPresetFilter('${p.label.replace(/'/g, "\\'")}')"
+                        class="font-mono text-[11px] px-2 py-1 bg-paper-100 hover:bg-ws-dns border border-paper-300 rounded text-ink-800 transition-colors"
+                        title="${p.desc}">
+                        ${p.label}
+                    </button>
+                `).join('');
+        }
+
+        function applyPresetFilter(expr) {
+            const input = document.getElementById('filter-sandbox-input');
+            input.value = expr;
+            evaluateSandboxFilter();
+        }
+
+        function clearSandboxFilter() {
+            const input = document.getElementById('filter-sandbox-input');
+            input.value = '';
+            evaluateSandboxFilter();
+        }
+
+        function evaluateSandboxFilter() {
+            const input = document.getElementById('filter-sandbox-input');
+            const feedback = document.getElementById('filter-feedback-box');
+            const raw = input.value.trim();
+
+            // Reset input colors
+            input.classList.remove('bg-ws-green', 'border-ws-greenBorder', 'bg-ws-red', 'border-ws-redBorder', 'bg-ws-yellow', 'border-ws-yellowBorder', 'bg-paper-50', 'border-paper-300');
+
+            if (!raw) {
+                input.classList.add('bg-paper-50', 'border-paper-300');
+                renderSandboxTable(PACKETS);
+                feedback.innerHTML = `<span>Status: No filter active. Displaying all packets.</span><span class="font-semibold">10 / 10 matched</span>`;
+                return;
+            }
+
+            const q = raw.toLowerCase();
+            let filtered = [];
+            let statusType = 'green';
+            let message = '';
+
+            if (currentFilterMode === 'display') {
+                // Detect common BPF mistakes inside Display Filter bar
+                if (q.startsWith('host ') || q.startsWith('tcp port ') || q.startsWith('port ')) {
+                    statusType = 'red';
+                    message = `Syntax Error: "${raw}" is Capture Filter (BPF) syntax! Use ip.addr == or tcp.port == here.`;
+                } else if (q.includes('ip.addr !=') || q.includes('ip.addr ne')) {
+                    statusType = 'yellow';
+                    const targetIp = raw.split(/!=|ne/i)[1]?.trim();
+                    filtered = PACKETS.filter(p => p.src !== targetIp || p.dst !== targetIp);
+                    message = `⚠ Yellow Warning: ip.addr != ${targetIp} still matches packets where the OTHER IP isn't ${targetIp}! Use !(ip.addr == ${targetIp}).`;
+                } else if (q === 'dns') {
+                    filtered = PACKETS.filter(p => p.proto === 'DNS');
+                    message = 'Valid Display Filter: Showing DNS protocol frames.';
+                } else if (q === 'http') {
+                    filtered = PACKETS.filter(p => p.proto === 'HTTP');
+                    message = 'Valid Display Filter: Showing HTTP application frames.';
+                } else if (q === 'tcp') {
+                    filtered = PACKETS.filter(p => p.proto === 'TCP' || p.proto === 'HTTP');
+                    message = 'Valid Display Filter: Showing all TCP segments (including HTTP over TCP).';
+                } else if (q === 'arp') {
+                    filtered = PACKETS.filter(p => p.proto === 'ARP');
+                    message = 'Valid Display Filter: Showing ARP resolution frames.';
+                } else if (q === 'tcp.analysis.retransmission' || q === 'tcp.analysis.flags') {
+                    filtered = PACKETS.filter(p => p.isErr);
+                    message = 'Valid Display Filter: Isolating TCP Retransmission / Expert anomaly frames.';
+                } else if (q.startsWith('!(ip.addr ==') && q.endsWith(')')) {
+                    const targetIp = q.replace('!(ip.addr ==', '').replace(')', '').trim();
+                    filtered = PACKETS.filter(p => p.src !== targetIp && p.dst !== targetIp);
+                    message = `Valid Display Filter: Safely excluding all traffic involving ${targetIp}.`;
+                } else if (q.startsWith('ip.addr ==')) {
+                    const targetIp = q.replace('ip.addr ==', '').trim();
+                    filtered = PACKETS.filter(p => p.src === targetIp || p.dst === targetIp);
+                    message = `Valid Display Filter: Matching source OR destination IP ${targetIp}.`;
+                } else if (q.startsWith('tcp.port ==')) {
+                    const pNum = parseInt(q.replace('tcp.port ==', '').trim(), 10);
+                    if (isNaN(pNum)) {
+                        statusType = 'red';
+                        message = 'Syntax Error: Expected numeric port after tcp.port ==';
+                    } else {
+                        filtered = PACKETS.filter(p => (p.proto === 'TCP' || p.proto === 'HTTP') && p.port === pNum);
+                        message = `Valid Display Filter: Matching TCP source or destination port ${pNum}.`;
+                    }
+                } else if (q.startsWith('frame.time_delta >')) {
+                    const sec = parseFloat(q.replace('frame.time_delta >', '').trim());
+                    if (isNaN(sec)) {
+                        statusType = 'red';
+                        message = 'Syntax Error: Expected seconds (e.g. 0.1) after frame.time_delta >';
+                    } else {
+                        filtered = PACKETS.filter(p => p.delta > sec);
+                        message = `Valid Display Filter: Showing packets delayed more than ${sec}s after previous packet.`;
+                    }
+                } else {
+                    statusType = 'red';
+                    message = `Unrecognized or incomplete Display Filter syntax: "${raw}". Try tcp.port == 80, dns, or ip.addr == 8.8.8.8`;
+                }
+            } else {
+                // CAPTURE FILTER (BPF) ENGINE
+                if (q.includes('==') || q.includes('ip.addr') || q.includes('tcp.port')) {
+                    statusType = 'red';
+                    message = `BPF Error: "${raw}" uses Display Filter syntax! BPF uses keywords like "host 8.8.8.8" or "tcp port 80".`;
+                } else if (q === 'port 53' || q === 'udp port 53') {
+                    filtered = PACKETS.filter(p => p.port === 53);
+                    message = 'Valid BPF Capture Filter: Capturing only port 53 (DNS) on the wire.';
+                } else if (q === 'tcp port 80' || q === 'port 80') {
+                    filtered = PACKETS.filter(p => p.port === 80);
+                    message = 'Valid BPF Capture Filter: Capturing only TCP port 80 traffic.';
+                } else if (q.startsWith('host ')) {
+                    const targetIp = q.replace('host ', '').trim();
+                    filtered = PACKETS.filter(p => p.src === targetIp || p.dst === targetIp);
+                    message = `Valid BPF Capture Filter: Capturing packets to/from host ${targetIp}.`;
+                } else if (q === 'not arp') {
+                    filtered = PACKETS.filter(p => p.proto !== 'ARP');
+                    message = 'Valid BPF Capture Filter: Dropping ARP frames before writing to capture buffer.';
+                } else if (q.includes('tcp-syn')) {
+                    filtered = PACKETS.filter(p => p.tcpFlags.includes('SYN'));
+                    message = 'Valid BPF Capture Filter: Bitmasking TCP header byte 13 for SYN flag.';
+                } else {
+                    statusType = 'red';
+                    message = `Invalid BPF Capture Filter: "${raw}". Try "port 53", "tcp port 80", "host 8.8.8.8", or "not arp".`;
+                }
+            }
+
+            if (statusType === 'green') {
+                input.classList.add('bg-ws-green', 'border-ws-greenBorder');
+            } else if (statusType === 'yellow') {
+                input.classList.add('bg-ws-yellow', 'border-ws-yellowBorder');
+            } else {
+                input.classList.add('bg-ws-red', 'border-ws-redBorder');
+                filtered = [];
+            }
+
+            renderSandboxTable(filtered);
+            feedback.innerHTML = `<span>${message}</span><span class="font-semibold shrink-0 ml-2">${filtered.length} / 10 matched</span>`;
+        }
+
+        function renderSandboxTable(rows) {
+            const tbody = document.getElementById('sandbox-table-body');
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-ink-500">No packets match the current filter expression.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = rows.map(p => `
+                <tr class="${p.rowClass}">
+                    <td class="py-1.5 px-2.5">${p.no}</td>
+                    <td class="py-1.5 px-2.5">${p.src}</td>
+                    <td class="py-1.5 px-2.5">${p.dst}</td>
+                    <td class="py-1.5 px-2.5">${p.proto}</td>
+                    <td class="py-1.5 px-2.5">${p.info}</td>
+                </tr>
+            `).join('');
+        }
+
+        /* -------------------------------------------------------------------------
+           5. MODULE 5: 4 INTERACTIVE REAL-WORLD CASE STUDIES
+           ------------------------------------------------------------------------- */
+        const CASE_STUDIES = [
+            {
+                id: 'cs1',
+                ticket: 'INC-1042 • "The Checkout API Feels Sluggish"',
+                symptom: 'Users report a 2-to-4 second freeze during checkout. In Wireshark, you notice normal HTTP requests, followed by a 2.1s pause, then black/red rows reading [TCP Retransmission] and [TCP Dup ACK #3].',
+                question: 'Which display filter isolates these exact TCP recovery events so you can quantify packet loss?',
+                options: [
+                    { text: 'tcp.analysis.flags', correct: true, explain: 'Correct! tcp.analysis.flags highlights all Wireshark-detected TCP anomalies including retransmissions, duplicate ACKs, zero windows, and out-of-order segments.' },
+                    { text: 'tcp.flags.syn == 1', correct: false, explain: 'That only shows initial connection SYN packets, not retransmissions during an active transfer.' },
+                    { text: 'http.response.code == 500', correct: false, explain: 'Packet loss occurs at Layer 4 (TCP); the web server may still return HTTP 200 OK once the retransmitted packet succeeds.' }
+                ]
+            },
+            {
+                id: 'cs2',
+                ticket: 'INC-1089 • "Internal Workstation Beaconing Suspicion"',
+                symptom: 'EDR flagged host 10.20.4.88 for suspicious periodic DNS queries every 60 seconds to random subdomains of evil-c2-domain.net.',
+                question: 'Which display filter isolates all DNS lookups containing that domain name?',
+                options: [
+                    { text: 'dns.qry.name contains "evil-c2-domain.net"', correct: true, explain: 'Correct! The contains operator matches any subdomain prefix (like a8f9.evil-c2-domain.net) inside the DNS query name field.' },
+                    { text: 'host evil-c2-domain.net', correct: false, explain: 'That is BPF capture syntax and resolves the domain once at capture start rather than inspecting DNS query strings.' },
+                    { text: 'tcp.port == 53', correct: false, explain: 'Standard DNS queries almost always travel over UDP port 53, not TCP.' }
+                ]
+            },
+            {
+                id: 'cs3',
+                ticket: 'INC-1103 • "Database Server Freezes Mid-Backup"',
+                symptom: 'Nightly database backups start at 900 Mbps, then drop to 0 Mbps for 15 seconds at a time. Wireshark shows the database server sending [TCP ZeroWindow] packets.',
+                question: 'What is the root cause proven by [TCP ZeroWindow]?',
+                options: [
+                    { text: 'The database server\'s application receive buffer is full because it cannot write data to disk fast enough.', correct: true, explain: 'Correct! TCP ZeroWindow means the receiving host advertised Win=0, telling the sender to pause until the application drains its socket buffer.' },
+                    { text: 'A firewall dropped the connection with a TCP Reset.', correct: false, explain: 'A firewall block produces [RST] or retransmitted [SYN] packets, never [TCP ZeroWindow].' },
+                    { text: 'The Ethernet cable is unplugged.', correct: false, explain: 'An unplugged cable stops all frames; ZeroWindow is an active flow-control packet sent by the receiver.' }
+                ]
+            },
+            {
+                id: 'cs4',
+                ticket: 'INC-1140 • "Application Cannot Connect to Payment Gateway"',
+                symptom: 'You capture traffic from app server 10.0.1.15 to payment gateway 198.51.100.40 on port 8443. You see [SYN] from 10.0.1.15, followed 1ms later by [RST, ACK] from 198.51.100.40.',
+                question: 'How do you interpret this packet sequence?',
+                options: [
+                    { text: 'The gateway server is reachable, no firewall silently dropped the packet, but the service on port 8443 is closed/stopped.', correct: true, explain: 'Correct! Receiving a [RST, ACK] proves packets reached the target IP stack, which actively rejected the connection because nothing is listening on port 8443.' },
+                    { text: 'A stealth firewall silently dropped the SYN packet.', correct: false, explain: 'Silent drops produce zero reply—causing the client to retransmit [SYN] repeatedly.' },
+                    { text: 'The TLS certificate has expired.', correct: false, explain: 'TLS certificates are exchanged in Layer 7/6 AFTER the TCP 3-way handshake completes.' }
+                ]
+            }
+        ];
+
+        function renderCaseStudies() {
+            const container = document.getElementById('case-studies-container');
+            container.innerHTML = CASE_STUDIES.map((cs, idx) => `
+                <div class="bg-white border border-paper-300 rounded-md p-4 sm:p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-mono text-xs font-bold text-ws-blue">${cs.ticket}</span>
+                        <span class="font-mono text-[11px] px-2 py-0.5 bg-paper-100 border border-paper-300 rounded text-ink-600">Scenario 0${idx + 1}</span>
+                    </div>
+                    <p class="text-sm text-ink-800 leading-relaxed">${cs.symptom}</p>
+                    <p class="text-sm font-semibold text-ink-900">${cs.question}</p>
+                    <div class="space-y-2 pt-1">
+                        ${cs.options.map((opt, oIdx) => `
+                            <button type="button" onclick="checkCaseStudy('${cs.id}', ${oIdx})"
+                                class="w-full text-left font-mono text-xs p-2.5 rounded border border-paper-300 bg-paper-50 hover:bg-paper-100 transition-colors">
+                                ${opt.text}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div id="cs-feedback-${cs.id}" class="hidden text-xs p-3 rounded border"></div>
+                </div>
+            `).join('');
+        }
+
+        function checkCaseStudy(csId, optIdx) {
+            const cs = CASE_STUDIES.find(c => c.id === csId);
+            const opt = cs.options[optIdx];
+            const fb = document.getElementById('cs-feedback-' + csId);
+            fb.classList.remove('hidden', 'bg-ws-green', 'border-ws-greenBorder', 'bg-ws-red', 'border-ws-redBorder');
+            if (opt.correct) {
+                fb.classList.add('bg-ws-green', 'border-ws-greenBorder', 'text-ink-900');
+            } else {
+                fb.classList.add('bg-ws-red', 'border-ws-redBorder', 'text-ink-900');
+            }
+            fb.textContent = opt.explain;
+        }
+
+        /* -------------------------------------------------------------------------
+           6. 10-QUESTION FINAL CERTIFICATION EXAM
+           ------------------------------------------------------------------------- */
+        const EXAM_QUESTIONS = [
+            {
+                q: '1. What is the primary difference between Promiscuous Mode and Monitor Mode?',
+                opts: [
+                    'Promiscuous mode captures all traffic reaching your NIC on a connected network; Monitor mode captures raw 802.11 Wi-Fi frames in the air without associating to an AP.',
+                    'Promiscuous mode decrypts HTTPS automatically; Monitor mode only logs IP headers.',
+                    'Promiscuous mode is for Linux; Monitor mode is for Windows.'
+                ],
+                ans: 0,
+                exp: 'Promiscuous mode passes all frames seen by a connected NIC up to libpcap/Npcap, while 802.11 Monitor mode listens to raw wireless radio channels without joining an SSID.'
+            },
+            {
+                q: '2. In Wireshark\'s Packet Details pane, what do square brackets [ ... ] around a field indicate?',
+                opts: [
+                    'The field was encrypted by TLS.',
+                    'The information was generated/calculated by Wireshark\'s dissector and does not exist as raw bytes on the wire.',
+                    'The packet is corrupted and failed checksum validation.'
+                ],
+                ans: 1,
+                exp: 'Square brackets denote helpful metadata calculated by Wireshark—such as [Time since request], [Stream index], or [TCP Retransmission].'
+            },
+            {
+                q: '3. Which Time Display Format is best for immediately spotting latency spikes between consecutive packets?',
+                opts: [
+                    'Seconds Since Beginning of Capture',
+                    'Seconds Since Previous Displayed Packet',
+                    'UTC Time of Day'
+                ],
+                ans: 1,
+                exp: 'Seconds Since Previous Displayed Packet turns the Time column into a per-packet delta timer, making 2-second stalls jump off the screen.'
+            },
+            {
+                q: '4. What happens if you apply a Capture Filter (BPF) before starting a capture?',
+                opts: [
+                    'Excluded packets are hidden visually but can be restored later by clearing the filter.',
+                    'Excluded packets are discarded before being saved and cannot be recovered.',
+                    'Wireshark automatically converts it into a Display Filter.'
+                ],
+                ans: 1,
+                exp: 'Capture filters run in the kernel/driver layer before packets reach disk or RAM—dropped packets are permanently gone.'
+            },
+            {
+                q: '5. Which expression is valid Capture Filter (BPF) syntax?',
+                opts: [
+                    'ip.addr == 10.0.0.1 && tcp.port == 443',
+                    'host 10.0.0.1 and tcp port 443',
+                    'ip.src eq 10.0.0.1'
+                ],
+                ans: 1,
+                exp: 'BPF uses primitives like host, net, port, and boolean words (and, or, not) rather than dot-separated protocol fields.'
+            },
+            {
+                q: '6. Why is typing "ip.addr != 192.168.1.5" in the Display Filter bar a classic mistake?',
+                opts: [
+                    'It causes Wireshark to crash on IPv6 networks.',
+                    'Because ip.addr matches BOTH source and destination; if the other IP is not 192.168.1.5, the expression still evaluates to TRUE.',
+                    '!= is not a valid comparison operator in Wireshark.'
+                ],
+                ans: 1,
+                exp: 'Always wrap the equality test in parentheses and negate the whole thing: !(ip.addr == 192.168.1.5).'
+            },
+            {
+                q: '7. What does a yellow background in Wireshark\'s Display Filter bar signify?',
+                opts: [
+                    'Syntax error—the filter cannot be applied.',
+                    'Valid syntax, but potentially ambiguous or unintended logic (such as ip.addr != x).',
+                    'The filter matched more than 10,000 packets.'
+                ],
+                ans: 1,
+                exp: 'Green = valid, Red = invalid syntax, Yellow = valid syntax with a logic warning.'
+            },
+            {
+                q: '8. What is the exact packet sequence of a normal TCP 3-way handshake?',
+                opts: [
+                    '[SYN] → [ACK] → [FIN]',
+                    '[SYN] → [SYN, ACK] → [ACK]',
+                    '[HELLO] → [SYN, ACK] → [PSH]'
+                ],
+                ans: 1,
+                exp: 'Client sends [SYN], server replies with [SYN, ACK], and client confirms with [ACK].'
+            },
+            {
+                q: '9. Which Wireshark feature stitches all client and server payloads of a TCP conversation into a single readable transcript?',
+                opts: [
+                    'Analyze → Follow → TCP Stream',
+                    'Statistics → Protocol Hierarchy',
+                    'Edit → Mark All Displayed'
+                ],
+                ans: 0,
+                exp: 'Following a TCP Stream filters to that specific tcp.stream index and reassembles the application-layer byte stream.'
+            },
+            {
+                q: '10. Where should you look first in Wireshark to see a categorized list of all packet losses, retransmissions, and protocol warnings in a large capture?',
+                opts: [
+                    'Help → About Wireshark',
+                    'Analyze → Expert Information',
+                    'Telephony → VoIP Calls'
+                ],
+                ans: 1,
+                exp: 'Analyze → Expert Information aggregates every Error, Warning, and Note detected across the entire capture file.'
+            }
+        ];
+
+        function renderExam() {
+            const container = document.getElementById('quiz-questions-container');
+            container.innerHTML = EXAM_QUESTIONS.map((item, qIdx) => `
+                <div class="space-y-2 pb-5 border-b border-paper-200 last:border-b-0 last:pb-0">
+                    <div class="font-medium text-sm text-ink-900">${item.q}</div>
+                    <div class="space-y-1.5 pl-1">
+                        ${item.opts.map((opt, oIdx) => `
+                            <label class="flex items-start gap-2.5 text-sm text-ink-700 cursor-pointer p-2 rounded hover:bg-paper-100">
+                                <input type="radio" name="q_${qIdx}" value="${oIdx}" class="mt-1 accent-ws-blue" required />
+                                <span>${opt}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                    <div id="exam-exp-${qIdx}" class="hidden text-xs font-mono p-2.5 rounded mt-1"></div>
+                </div>
+            `).join('');
+        }
+
+        function gradeExam(e) {
+            e.preventDefault();
+            let score = 0;
+            EXAM_QUESTIONS.forEach((item, qIdx) => {
+                const selected = document.querySelector(`input[name="q_${qIdx}"]:checked`);
+                const expBox = document.getElementById(`exam-exp-${qIdx}`);
+                expBox.classList.remove('hidden', 'bg-ws-green', 'text-ink-900', 'bg-ws-red');
+
+                if (selected && parseInt(selected.value, 10) === item.ans) {
+                    score++;
+                    expBox.classList.add('bg-ws-green', 'text-ink-900');
+                    expBox.textContent = '✓ Correct — ' + item.exp;
+                } else {
+                    expBox.classList.add('bg-ws-red', 'text-ink-900');
+                    expBox.textContent = '✕ Incorrect — ' + item.exp;
+                }
+            });
+
+            const resultPanel = document.getElementById('exam-result-panel');
+            const banner = document.getElementById('exam-score-banner');
+            const cert = document.getElementById('certificate-printable');
+            const certActions = document.getElementById('cert-actions');
+
+            resultPanel.classList.remove('hidden');
+            const passed = score >= 8;
+
+            if (passed) {
+                banner.className = 'p-4 rounded border bg-ws-green border-ws-greenBorder text-ink-900 font-medium text-sm';
+                banner.innerHTML = `<strong>Assessment Passed! Score: ${score} / 10 (${score * 10}%).</strong> Your Wireshark Field Manual completion certificate has been generated below.`;
+
+                const rawName = document.getElementById('student-name-input').value.trim();
+                document.getElementById('cert-student-name').textContent = rawName || 'Network Operations Practitioner';
+                document.getElementById('cert-score-tag').textContent = `Score: ${score}/10 (${score * 10}%)`;
+                document.getElementById('cert-date').textContent = 'Issued: ' + new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+
+                cert.classList.remove('hidden');
+                certActions.classList.remove('hidden');
+                markSectionComplete('module-5', null);
+            } else {
+                banner.className = 'p-4 rounded border bg-ws-red border-ws-redBorder text-ink-900 font-medium text-sm';
+                banner.innerHTML = `<strong>Score: ${score} / 10 (${score * 10}%).</strong> You need at least 8/10 (80%) to earn the certificate. Review the explanations above and try again!`;
+                cert.classList.add('hidden');
+                certActions.classList.add('hidden');
+            }
+
+            resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        /* -------------------------------------------------------------------------
+           7. MOBILE DRAWER & ACTIVE SCROLL SPY
+           ------------------------------------------------------------------------- */
+        document.getElementById('mobile-nav-toggle').addEventListener('click', () => {
+            document.getElementById('mobile-drawer').classList.remove('hidden');
+        });
+        document.getElementById('mobile-nav-close').addEventListener('click', () => {
+            document.getElementById('mobile-drawer').classList.add('hidden');
+        });
+        document.querySelectorAll('.mobile-toc-link').forEach(link => {
+            link.addEventListener('click', () => {
+                document.getElementById('mobile-drawer').classList.add('hidden');
+            });
+        });
+
+        window.addEventListener('scroll', () => {
+            let current = 'preface';
+            SECTIONS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && window.scrollY >= el.offsetTop - 140) {
+                    current = id;
+                }
+            });
+            document.querySelectorAll('.toc-item').forEach(a => {
+                if (a.dataset.section === current) {
+                    a.classList.add('bg-paper-200', 'font-semibold', 'text-ink-900');
+                } else {
+                    a.classList.remove('bg-paper-200', 'font-semibold', 'text-ink-900');
+                }
+            });
+        });
+
+        /* -------------------------------------------------------------------------
+           8. INITIALIZE ALL INTERACTIVE LABS ON LOAD
+           ------------------------------------------------------------------------- */
+        window.addEventListener('DOMContentLoaded', () => {
+            updateProgressUI();
+            selectEncapLayer('eth');
+            selectSimPacket(1);
+            renderFilterPresets();
+            renderSandboxTable(PACKETS);
+            renderCaseStudies();
+            renderExam();
+        });
+    </script>
+</body>
+</html>

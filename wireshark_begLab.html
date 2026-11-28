@@ -1,0 +1,2813 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wireshark Protocol Analysis Lab — 10-Scenario Engineering Workbench</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-paper: #FAF9F6;
+            --bg-card: #FFFFFF;
+            --bg-subtle: #F3F1EC;
+            --bg-muted: #EAE6DD;
+            --border-ink: #E4E2DD;
+            --border-strong: #C9C5BC;
+            --text-primary: #18181B;
+            --text-secondary: #4A4A52;
+            --text-muted: #71717A;
+            --accent-blue: #2563EB;
+            --accent-blue-dark: #1D4ED8;
+            --accent-green: #15803D;
+            --accent-red: #B91C1C;
+
+            /* Authentic Wireshark Row Colors */
+            --ws-http: #E4FFC7;
+            --ws-tcp: #E7E6FF;
+            --ws-udp: #DAEEFF;
+            --ws-arp: #FAF0D7;
+            --ws-err-bg: #1E1E24;
+            --ws-err-fg: #FF6B6B;
+            --ws-warn-bg: #FFE3E3;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-paper);
+            color: var(--text-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Custom subtle scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-subtle);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C5C1B8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #A39E93;
+        }
+
+        /* Header */
+        .top-header {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-ink);
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+        }
+
+        .brand-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-strong);
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            color: var(--text-secondary);
+        }
+
+        .header-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .scenario-select {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            padding: 0.42rem 0.75rem;
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            background-color: var(--bg-paper);
+            color: var(--text-primary);
+            cursor: pointer;
+            max-width: 360px;
+        }
+
+        .progress-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-ink);
+            padding: 0.35rem 0.75rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+        }
+
+        .progress-track {
+            width: 84px;
+            height: 6px;
+            background: var(--bg-muted);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-blue);
+            transition: width 0.3s ease;
+        }
+
+        .btn {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 500;
+            padding: 0.42rem 0.8rem;
+            border-radius: 6px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .btn:hover {
+            background: var(--bg-subtle);
+        }
+
+        .btn-primary {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: #FFFFFF;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-blue-dark);
+        }
+
+        /* Scenario Strip */
+        .scenario-strip {
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-ink);
+            padding: 0.45rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            overflow-x: auto;
+        }
+
+        .scen-tab {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            padding: 0.28rem 0.65rem;
+            border-radius: 5px;
+            border: 1px solid var(--border-ink);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            cursor: pointer;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: all 0.12s ease;
+        }
+
+        .scen-tab:hover {
+            border-color: var(--border-strong);
+            color: var(--text-primary);
+        }
+
+        .scen-tab.active {
+            background: var(--text-primary);
+            color: #FFFFFF;
+            border-color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .scen-tab.solved .dot {
+            background: #16A34A;
+        }
+
+        .scen-tab .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #D4D4D8;
+        }
+
+        /* Main Split Layout */
+        .workbench-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            flex: 1;
+            min-height: calc(100vh - 98px);
+        }
+
+        @media (max-width: 1120px) {
+            .workbench-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Left Case File Panel */
+        .case-panel {
+            background: var(--bg-card);
+            border-right: 1px solid var(--border-ink);
+            padding: 1.25rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+        }
+
+        .ticket-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .ticket-id {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--accent-blue);
+        }
+
+        .severity-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .sev-high { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+        .sev-crit { background: #1E1E24; color: #FF6B6B; border: 1px solid #3F3F46; }
+        .sev-med  { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+
+        .case-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.45rem;
+            font-weight: 700;
+            line-height: 1.25;
+            color: var(--text-primary);
+        }
+
+        .topology-box {
+            background: var(--bg-paper);
+            border: 1px solid var(--border-ink);
+            border-radius: 6px;
+            padding: 0.65rem 0.8rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+        }
+
+        .case-story {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .section-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 0.45rem;
+        }
+
+        .objectives-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .objectives-list li {
+            font-size: 0.83rem;
+            background: var(--bg-subtle);
+            border-left: 3px solid var(--accent-blue);
+            padding: 0.5rem 0.7rem;
+            border-radius: 0 5px 5px 0;
+            color: var(--text-primary);
+        }
+
+        /* Verification Form */
+        .verify-card {
+            background: var(--bg-paper);
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            padding: 0.95rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .field-group label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .field-group input, .field-group select {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            padding: 0.45rem 0.6rem;
+            border: 1px solid var(--border-strong);
+            border-radius: 5px;
+            background: #FFFFFF;
+            color: var(--text-primary);
+        }
+
+        .field-group input:focus, .field-group select:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+        }
+
+        .verify-feedback {
+            font-size: 0.8rem;
+            padding: 0.6rem 0.75rem;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .verify-feedback.error {
+            display: block;
+            background: #FEE2E2;
+            border: 1px solid #FCA5A5;
+            color: #991B1B;
+        }
+
+        .verify-feedback.success {
+            display: block;
+            background: #DCFCE7;
+            border: 1px solid #86EFAC;
+            color: #14532D;
+        }
+
+        .debrief-box {
+            display: none;
+            background: #F0FDF4;
+            border: 1px solid #86EFAC;
+            border-radius: 8px;
+            padding: 0.95rem;
+            font-size: 0.83rem;
+            color: #14532D;
+            line-height: 1.55;
+        }
+
+        .debrief-box.unlocked {
+            display: block;
+        }
+
+        .debrief-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+            color: #14532D;
+        }
+
+        /* Right Wireshark 3-Pane Simulator */
+        .ws-workbench {
+            display: flex;
+            flex-direction: column;
+            background: #ECEAE4;
+            min-width: 0;
+        }
+
+        .ws-toolbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-ink);
+            padding: 0.6rem 0.9rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .filter-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .filter-input {
+            flex: 1;
+            min-width: 220px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            padding: 0.4rem 0.65rem;
+            border: 1.5px solid var(--border-strong);
+            border-radius: 5px;
+            background: #FFFFFF;
+            color: var(--text-primary);
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .filter-input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        .filter-input.valid {
+            background-color: #E4FFC7;
+            border-color: #4D9A2A;
+        }
+
+        .filter-input.invalid {
+            background-color: #FFD6D6;
+            border-color: #DC2626;
+        }
+
+        .toolbar-meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .quick-chips {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .chip {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-ink);
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .chip:hover {
+            background: var(--bg-muted);
+            color: var(--text-primary);
+        }
+
+        .ws-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .time-select {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            padding: 0.28rem 0.5rem;
+            border: 1px solid var(--border-strong);
+            border-radius: 4px;
+            background: var(--bg-paper);
+        }
+
+        /* Pane 1: Packet List */
+        .pane-packet-list {
+            background: #FFFFFF;
+            height: 255px;
+            overflow: auto;
+            border-bottom: 3px solid #D5D2C8;
+        }
+
+        .pkt-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            table-layout: fixed;
+        }
+
+        .pkt-table th {
+            position: sticky;
+            top: 0;
+            background: #F4F3EF;
+            border-bottom: 1px solid var(--border-strong);
+            border-right: 1px solid var(--border-ink);
+            padding: 0.35rem 0.5rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-secondary);
+            z-index: 5;
+            user-select: none;
+        }
+
+        .pkt-table td {
+            padding: 0.28rem 0.5rem;
+            border-right: 1px solid rgba(0, 0, 0, 0.06);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+        }
+
+        .pkt-row-http { background-color: var(--ws-http); color: #18181B; }
+        .pkt-row-tcp  { background-color: var(--ws-tcp); color: #18181B; }
+        .pkt-row-udp  { background-color: var(--ws-udp); color: #18181B; }
+        .pkt-row-arp  { background-color: var(--ws-arp); color: #18181B; }
+        .pkt-row-err  { background-color: var(--ws-err-bg); color: var(--ws-err-fg); font-weight: 500; }
+        .pkt-row-warn { background-color: var(--ws-warn-bg); color: #7F1D1D; }
+
+        .pkt-table tr.selected td {
+            background-color: var(--accent-blue) !important;
+            color: #FFFFFF !important;
+            font-weight: 600;
+        }
+
+        /* Pane 2: Packet Details (Protocol Tree) */
+        .pane-details {
+            background: #FFFFFF;
+            height: 235px;
+            overflow: auto;
+            padding: 0.55rem 0.75rem;
+            border-bottom: 3px solid #D5D2C8;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.76rem;
+        }
+
+        .tree-node {
+            margin-bottom: 0.25rem;
+        }
+
+        .tree-header {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.2rem 0.35rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-primary);
+            user-select: none;
+        }
+
+        .tree-header:hover {
+            background: #F1F5F9;
+        }
+
+        .tree-header.active-highlight {
+            background: #DBEAFE;
+            color: #1E3A8A;
+        }
+
+        .tree-arrow {
+            display: inline-block;
+            width: 12px;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            transition: transform 0.12s ease;
+        }
+
+        .tree-node.collapsed .tree-arrow {
+            transform: rotate(-90deg);
+        }
+
+        .tree-node.collapsed .tree-children {
+            display: none;
+        }
+
+        .tree-children {
+            padding-left: 1.35rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.12rem;
+            margin-top: 0.12rem;
+        }
+
+        .tree-field {
+            padding: 0.16rem 0.4rem;
+            border-radius: 3px;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .tree-field:hover {
+            background: #F1F5F9;
+            color: var(--text-primary);
+        }
+
+        .tree-field.active-highlight {
+            background: #DBEAFE;
+            color: #1E3A8A;
+            font-weight: 600;
+        }
+
+        .tree-field.expert-note {
+            color: #B91C1C;
+            background: #FEF2F2;
+        }
+
+        /* Pane 3: Packet Bytes (Hex + ASCII) */
+        .pane-bytes {
+            background: #FFFFFF;
+            height: 195px;
+            overflow: auto;
+            padding: 0.6rem 0.85rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            line-height: 1.55;
+        }
+
+        .hex-line {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            white-space: pre;
+        }
+
+        .hex-offset {
+            color: var(--text-muted);
+            user-select: none;
+        }
+
+        .hex-bytes-col {
+            display: inline-flex;
+            gap: 0.35rem;
+        }
+
+        .hex-byte, .ascii-char {
+            padding: 0 1px;
+            border-radius: 2px;
+        }
+
+        .hex-byte.hl, .ascii-char.hl {
+            background-color: var(--accent-blue);
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+
+        .hex-ascii-col {
+            border-left: 1px solid var(--border-ink);
+            padding-left: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Status Bar */
+        .ws-statusbar {
+            background: #F4F3EF;
+            border-top: 1px solid var(--border-ink);
+            padding: 0.3rem 0.85rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(24, 24, 27, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 50;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-dialog {
+            background: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            width: 100%;
+            max-width: 760px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.18);
+        }
+
+        .modal-header {
+            padding: 0.9rem 1.2rem;
+            border-bottom: 1px solid var(--border-ink);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .modal-body {
+            padding: 1.1rem 1.2rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .stream-transcript {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            line-height: 1.55;
+            background: var(--bg-paper);
+            border: 1px solid var(--border-ink);
+            border-radius: 6px;
+            padding: 0.85rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .stream-c2s {
+            color: #991B1B;
+            background: rgba(254, 226, 226, 0.45);
+            display: block;
+            padding: 0.35rem 0.5rem;
+            border-radius: 4px;
+            margin-bottom: 0.45rem;
+        }
+
+        .stream-s2c {
+            color: #1E40AF;
+            background: rgba(219, 234, 254, 0.45);
+            display: block;
+            padding: 0.35rem 0.5rem;
+            border-radius: 4px;
+            margin-bottom: 0.45rem;
+        }
+
+        .cheat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 0.85rem;
+        }
+
+        .cheat-card {
+            background: var(--bg-paper);
+            border: 1px solid var(--border-ink);
+            border-radius: 6px;
+            padding: 0.75rem;
+        }
+
+        .cheat-card h4 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--accent-blue);
+            margin-bottom: 0.45rem;
+        }
+
+        .cheat-card ul {
+            list-style: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.73rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOP LAB CONTROL HEADER -->
+    <header class="top-header">
+        <div class="brand-group">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 19h20"/>
+                <path d="M4 19c2-7 6-12 11-14-1 4 0 9 3 14"/>
+            </svg>
+            <span class="brand-title">Wireshark Protocol Analysis Lab</span>
+            <span class="brand-badge">10-Capture Workbench</span>
+        </div>
+
+        <div class="header-controls">
+            <select id="scenario-dropdown" class="scenario-select" aria-label="Select Lab Scenario"></select>
+
+            <div class="progress-pill" title="Completed Investigation Tickets">
+                <span id="progress-label">0 / 10 Solved</span>
+                <div class="progress-track">
+                    <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <button type="button" class="btn" id="open-cheatsheet-btn">
+                <span>Quick Reference</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- SCENARIO NAVIGATION STRIP -->
+    <nav class="scenario-strip" id="scenario-strip" aria-label="Scenario Quick Switcher"></nav>
+
+    <!-- MAIN SPLIT-SCREEN WORKBENCH -->
+    <main class="workbench-grid">
+
+        <!-- LEFT: CASE FILE & INVESTIGATION OBJECTIVES -->
+        <aside class="case-panel">
+            <div class="ticket-meta">
+                <span class="ticket-id" id="case-ticket-id">CASE-01 • HTTP / TCP</span>
+                <span class="severity-badge sev-crit" id="case-severity">CRITICAL</span>
+            </div>
+
+            <h1 class="case-title" id="case-title">Scenario Title</h1>
+
+            <div>
+                <div class="section-label">Network Topology &amp; Capture Point</div>
+                <div class="topology-box" id="case-topology"></div>
+            </div>
+
+            <div>
+                <div class="section-label">Incident Briefing</div>
+                <p class="case-story" id="case-story"></p>
+            </div>
+
+            <div>
+                <div class="section-label">Investigation Objectives</div>
+                <ul class="objectives-list" id="case-objectives"></ul>
+            </div>
+
+            <!-- Interactive Answer Verification -->
+            <form class="verify-card" id="verify-form">
+                <div class="section-label" style="margin-bottom:0;">Analyst Findings Verification</div>
+                <div id="verify-fields-container" style="display:flex; flex-direction:column; gap:0.65rem;"></div>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                    <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">Verify Findings</button>
+                    <button type="button" class="btn" id="hint-btn">Hint</button>
+                </div>
+                <div class="verify-feedback" id="verify-feedback"></div>
+            </form>
+
+            <!-- Senior Analyst Debrief (Unlocks upon solving) -->
+            <div class="debrief-box" id="debrief-box">
+                <div class="debrief-title">Senior Analyst Debrief &amp; Remediation</div>
+                <div id="debrief-content"></div>
+            </div>
+        </aside>
+
+        <!-- RIGHT: 3-PANE WIRESHARK SIMULATOR -->
+        <section class="ws-workbench" aria-label="Wireshark Packet Dissector Simulator">
+
+            <!-- Toolbar -->
+            <div class="ws-toolbar">
+                <div class="filter-row">
+                    <span class="filter-label">Display Filter:</span>
+                    <input type="text" id="ws-filter-input" class="filter-input" placeholder="e.g., http.request.method == &quot;POST&quot; || dns || tcp.analysis.flags" spellcheck="false" autocomplete="off">
+                    <button type="button" class="btn btn-primary" id="ws-filter-apply">Apply</button>
+                    <button type="button" class="btn" id="ws-filter-clear">Clear</button>
+                </div>
+
+                <div class="toolbar-meta-row">
+                    <div class="quick-chips" id="ws-quick-chips"></div>
+
+                    <div class="ws-actions">
+                        <select id="ws-time-mode" class="time-select" title="Time Display Format">
+                            <option value="rel">Time: Since Beginning</option>
+                            <option value="delta">Time: Delta (Prev Packet)</option>
+                            <option value="tod">Time: Time of Day</option>
+                        </select>
+                        <button type="button" class="btn" id="ws-follow-stream-btn" title="Reconstruct Stream for Selected Packet">
+                            Follow Stream
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pane 1: Packet List -->
+            <div class="pane-packet-list" id="pane-packet-list">
+                <table class="pkt-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 48px;">No.</th>
+                            <th style="width: 96px;">Time</th>
+                            <th style="width: 132px;">Source</th>
+                            <th style="width: 132px;">Destination</th>
+                            <th style="width: 78px;">Protocol</th>
+                            <th style="width: 62px;">Length</th>
+                            <th>Info</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ws-packet-tbody"></tbody>
+                </table>
+            </div>
+
+            <!-- Pane 2: Packet Details (Collapsible Protocol Tree) -->
+            <div class="pane-details" id="ws-details-pane"></div>
+
+            <!-- Pane 3: Packet Bytes (Hex + ASCII Dump) -->
+            <div class="pane-bytes" id="ws-bytes-pane"></div>
+
+            <!-- Status Bar -->
+            <div class="ws-statusbar">
+                <span id="ws-status-left">File: capture_01.pcapng • Ready</span>
+                <span id="ws-status-right">Packets: 0 • Displayed: 0 (100.0%)</span>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOLLOW STREAM MODAL -->
+    <div class="modal-backdrop" id="stream-modal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <div>
+                    <h3 class="modal-title" id="stream-modal-title">Follow TCP Stream</h3>
+                    <div id="stream-modal-subtitle" style="font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:var(--text-muted);"></div>
+                </div>
+                <div style="display:flex; gap:0.45rem; align-items:center;">
+                    <select id="stream-format-select" class="time-select">
+                        <option value="ascii">Show as: ASCII</option>
+                        <option value="hex">Show as: Hex Dump</option>
+                    </select>
+                    <button type="button" class="btn" id="close-stream-modal">Close</button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div style="font-size:0.76rem; color:var(--text-secondary); margin-bottom:0.6rem; display:flex; gap:1rem;">
+                    <span><strong style="color:#991B1B;">■ Client → Server</strong></span>
+                    <span><strong style="color:#1E40AF;">■ Server → Client</strong></span>
+                </div>
+                <div class="stream-transcript" id="stream-transcript-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QUICK REFERENCE CHEAT SHEET MODAL -->
+    <div class="modal-backdrop" id="cheatsheet-modal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 class="modal-title">Wireshark Field Operator Quick Reference</h3>
+                <button type="button" class="btn" id="close-cheatsheet-modal">Close</button>
+            </div>
+            <div class="modal-body">
+                <div class="cheat-grid">
+                    <div class="cheat-card">
+                        <h4>Essential Display Filters</h4>
+                        <ul>
+                            <li>ip.addr == 10.0.0.1</li>
+                            <li>ip.src == 192.168.1.5</li>
+                            <li>!(ip.addr == 10.0.0.1)</li>
+                            <li>tcp.port == 443</li>
+                            <li>udp.port == 53</li>
+                            <li>http.request.method == "POST"</li>
+                            <li>tls.handshake.type == 1</li>
+                            <li>tcp.analysis.flags</li>
+                        </ul>
+                    </div>
+                    <div class="cheat-card">
+                        <h4>Protocol &amp; Auth Filters</h4>
+                        <ul>
+                            <li>kerberos.msg_type == 12 (TGS-REQ)</li>
+                            <li>smb2 || ntlmssp</li>
+                            <li>ldap.protocolOp == 0 (BindReq)</li>
+                            <li>sip || rtp</li>
+                            <li>dns.qry.name contains "xyz"</li>
+                            <li>telnet</li>
+                            <li>arp.duplicate-address-detected</li>
+                        </ul>
+                    </div>
+                    <div class="cheat-card">
+                        <h4>Key Ports &amp; TCP Flags</h4>
+                        <ul>
+                            <li>23: Telnet | 53: DNS</li>
+                            <li>80: HTTP | 88: Kerberos</li>
+                            <li>389: LDAP | 443: HTTPS/TLS</li>
+                            <li>445: SMB2 | 5060: SIP</li>
+                            <li>[SYN] = Start Handshake</li>
+                            <li>[RST, ACK] = Port Closed</li>
+                            <li>[ZeroWindow] = Buffer Full</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           PACKET CONSTRUCTION HELPERS (Builds genuine Ethernet/IP/TCP/UDP/ARP bytes)
+           ========================================================================= */
+        function macToBytes(mac) {
+            return mac.split(':').map(h => parseInt(h, 16));
+        }
+
+        function ipToBytes(ip) {
+            return ip.split('.').map(n => parseInt(n, 10));
+        }
+
+        function u16(val) {
+            return [(val >> 8) & 0xff, val & 0xff];
+        }
+
+        function u32(val) {
+            return [(val >>> 24) & 0xff, (val >>> 16) & 0xff, (val >>> 8) & 0xff, val & 0xff];
+        }
+
+        function asciiToBytes(str) {
+            const arr = [];
+            for (let i = 0; i < str.length; i++) {
+                arr.push(str.charCodeAt(i) & 0xff);
+            }
+            return arr;
+        }
+
+        function hexStrToBytes(hexStr) {
+            const clean = hexStr.replace(/[^0-9a-fA-F]/g, '');
+            const arr = [];
+            for (let i = 0; i < clean.length; i += 2) {
+                arr.push(parseInt(clean.substr(i, 2), 16));
+            }
+            return arr;
+        }
+
+        /**
+         * Builds a byte-accurate Ethernet + IPv4 + TCP/UDP packet with real byte ranges
+         * so clicking any protocol tree layer or field highlights exact hex/ASCII bytes.
+         */
+        function buildIpPacket(opts) {
+            const srcMac = opts.srcMac || 'a4:83:e7:10:22:33';
+            const dstMac = opts.dstMac || '00:1a:2b:3c:4d:01';
+            const srcIp = opts.srcIp;
+            const dstIp = opts.dstIp;
+            const l4Proto = opts.l4 || 'TCP'; // 'TCP' (6) or 'UDP' (17)
+            const srcPort = opts.srcPort || 51000;
+            const dstPort = opts.dstPort || 80;
+            const seq = opts.seq || 1;
+            const ack = opts.ack || 1;
+            const flags = opts.flags || 0x18; // PSH,ACK default
+            const win = opts.win !== undefined ? opts.win : 65535;
+            const payloadBytes = opts.payloadBytes || (opts.payloadText ? asciiToBytes(opts.payloadText) : []);
+
+            const l4HeaderLen = l4Proto === 'TCP' ? 20 : 8;
+            const ipTotalLen = 20 + l4HeaderLen + payloadBytes.length;
+
+            // 1. Ethernet II (Bytes 0..13)
+            const eth = [
+                ...macToBytes(dstMac),
+                ...macToBytes(srcMac),
+                0x08, 0x00 // EtherType IPv4
+            ];
+
+            // 2. IPv4 Header (Bytes 14..33)
+            const protoNum = l4Proto === 'TCP' ? 6 : 17;
+            const ipFlagsFrag = opts.fragOffset ? u16(0x2000 | (opts.fragOffset >> 3)) : [0x40, 0x00];
+            const ip = [
+                0x45, 0x00,
+                ...u16(ipTotalLen),
+                ...u16(opts.ipId || 0x1a2b),
+                ...ipFlagsFrag,
+                opts.ttl || 64,
+                protoNum,
+                0x00, 0x00, // checksum placeholder
+                ...ipToBytes(srcIp),
+                ...ipToBytes(dstIp)
+            ];
+
+            // 3. L4 Header (Bytes 34..53 for TCP, 34..41 for UDP)
+            let l4 = [];
+            if (l4Proto === 'TCP') {
+                l4 = [
+                    ...u16(srcPort),
+                    ...u16(dstPort),
+                    ...u32(seq),
+                    ...u32(ack),
+                    0x50, // Data offset 5 * 4 = 20 bytes
+                    flags,
+                    ...u16(win),
+                    0x00, 0x00, // checksum
+                    0x00, 0x00  // urgent ptr
+                ];
+            } else {
+                const udpLen = 8 + payloadBytes.length;
+                l4 = [
+                    ...u16(srcPort),
+                    ...u16(dstPort),
+                    ...u16(udpLen),
+                    0x00, 0x00 // checksum
+                ];
+            }
+
+            const bytes = [...eth, ...ip, ...l4, ...payloadBytes];
+            const payloadStart = 14 + 20 + l4HeaderLen;
+            const payloadEnd = bytes.length - 1;
+
+            // Construct base protocol tree layers with exact byte ranges
+            const tree = [
+                {
+                    label: `Frame ${opts.no}: ${bytes.length} bytes on wire (${bytes.length * 8} bits)`,
+                    range: [0, bytes.length - 1],
+                    fields: [
+                        { text: `Arrival Time: ${opts.tod || '19:34:10.000000'} UTC`, range: [0, bytes.length - 1] },
+                        { text: `[Time delta from previous captured frame: ${opts.delta.toFixed(6)} seconds]`, range: [0, bytes.length - 1] },
+                        { text: `Frame Length: ${bytes.length} bytes`, range: [0, bytes.length - 1] }
+                    ]
+                },
+                {
+                    label: `Ethernet II, Src: ${srcMac}, Dst: ${dstMac}`,
+                    range: [0, 13],
+                    fields: [
+                        { text: `Destination: ${dstMac}`, range: [0, 5] },
+                        { text: `Source: ${srcMac}`, range: [6, 11] },
+                        { text: `Type: IPv4 (0x0800)`, range: [12, 13] }
+                    ]
+                },
+                {
+                    label: `Internet Protocol Version 4, Src: ${srcIp}, Dst: ${dstIp}`,
+                    range: [14, 33],
+                    fields: [
+                        { text: `0100 .... = Version: 4 | .... 0101 = Header Length: 20 bytes`, range: [14, 14] },
+                        { text: `Total Length: ${ipTotalLen}`, range: [16, 17] },
+                        { text: `Identification: 0x${(opts.ipId || 0x1a2b).toString(16).padStart(4, '0')}`, range: [18, 19] },
+                        { text: `Time to Live: ${opts.ttl || 64}`, range: [22, 22] },
+                        { text: `Protocol: ${l4Proto} (${protoNum})`, range: [23, 23] },
+                        { text: `Source Address: ${srcIp}`, range: [26, 29] },
+                        { text: `Destination Address: ${dstIp}`, range: [30, 33] }
+                    ]
+                }
+            ];
+
+            if (l4Proto === 'TCP') {
+                tree.push({
+                    label: `Transmission Control Protocol, Src Port: ${srcPort}, Dst Port: ${dstPort}, Seq: ${seq}, Ack: ${ack}, Len: ${payloadBytes.length}`,
+                    range: [34, 53],
+                    fields: [
+                        { text: `Source Port: ${srcPort}`, range: [34, 35] },
+                        { text: `Destination Port: ${dstPort}`, range: [36, 37] },
+                        { text: `[Stream index: ${opts.streamId || 0}]`, range: [34, 53] },
+                        { text: `Sequence Number (relative): ${seq}`, range: [38, 41] },
+                        { text: `Acknowledgment Number (relative): ${ack}`, range: [42, 45] },
+                        { text: `Flags: 0x${flags.toString(16).padStart(3, '0')} (${opts.flagStr || 'PSH, ACK'})`, range: [47, 47] },
+                        { text: `Window: ${win}`, range: [48, 49] },
+                        ...(opts.tcpExpert ? [{ text: opts.tcpExpert, range: [34, 53], expert: true }] : [])
+                    ]
+                });
+            } else {
+                tree.push({
+                    label: `User Datagram Protocol, Src Port: ${srcPort}, Dst Port: ${dstPort}`,
+                    range: [34, 41],
+                    fields: [
+                        { text: `Source Port: ${srcPort}`, range: [34, 35] },
+                        { text: `Destination Port: ${dstPort}`, range: [36, 37] },
+                        { text: `Length: ${8 + payloadBytes.length}`, range: [38, 39] },
+                        { text: `[Stream index: ${opts.streamId || 0}]`, range: [34, 41] }
+                    ]
+                });
+            }
+
+            if (opts.appLayer) {
+                tree.push({
+                    label: opts.appLayer.label,
+                    range: [payloadStart, Math.max(payloadStart, payloadEnd)],
+                    fields: opts.appLayer.fields.map(f => ({
+                        text: f.text,
+                        range: f.offset ? [payloadStart + f.offset[0], Math.min(payloadEnd, payloadStart + f.offset[1])] : [payloadStart, Math.max(payloadStart, payloadEnd)],
+                        expert: f.expert || false
+                    }))
+                });
+            }
+
+            return {
+                no: opts.no,
+                time: opts.time,
+                delta: opts.delta,
+                tod: opts.tod || `19:34:${(10 + opts.time).toFixed(4).padStart(7, '0')}`,
+                src: srcIp,
+                dst: dstIp,
+                proto: opts.proto,
+                len: bytes.length,
+                info: opts.info,
+                rowClass: opts.rowClass || 'pkt-row-tcp',
+                streamId: opts.streamId || 0,
+                dir: opts.dir || 'c2s', // 'c2s' or 's2c'
+                streamText: opts.streamText || opts.payloadText || '',
+                bytes,
+                tree,
+                meta: {
+                    ipSrc: srcIp,
+                    ipDst: dstIp,
+                    l4: l4Proto,
+                    srcPort,
+                    dstPort,
+                    protoLower: opts.proto.toLowerCase(),
+                    ...(opts.meta || {})
+                }
+            };
+        }
+
+        function buildArpPacket(opts) {
+            const bytes = [
+                ...macToBytes(opts.dstMac),
+                ...macToBytes(opts.srcMac),
+                0x08, 0x06, // ARP
+                0x00, 0x01, 0x08, 0x00, 0x06, 0x04,
+                0x00, opts.opcode, // 1=req, 2=reply
+                ...macToBytes(opts.senderMac),
+                ...ipToBytes(opts.senderIp),
+                ...macToBytes(opts.targetMac),
+                ...ipToBytes(opts.targetIp)
+            ];
+
+            const tree = [
+                {
+                    label: `Frame ${opts.no}: ${bytes.length} bytes on wire`,
+                    range: [0, bytes.length - 1],
+                    fields: [
+                        { text: `[Time delta: ${opts.delta.toFixed(6)} seconds]`, range: [0, bytes.length - 1] }
+                    ]
+                },
+                {
+                    label: `Ethernet II, Src: ${opts.srcMac}, Dst: ${opts.dstMac}`,
+                    range: [0, 13],
+                    fields: [
+                        { text: `Destination: ${opts.dstMac}`, range: [0, 5] },
+                        { text: `Source: ${opts.srcMac}`, range: [6, 11] },
+                        { text: `Type: ARP (0x0806)`, range: [12, 13] }
+                    ]
+                },
+                {
+                    label: `Address Resolution Protocol (${opts.opcode === 1 ? 'request' : 'reply'})`,
+                    range: [14, 41],
+                    fields: [
+                        { text: `Opcode: ${opts.opcode === 1 ? 'request (1)' : 'reply (2)'}`, range: [20, 21] },
+                        { text: `Sender MAC address: ${opts.senderMac}`, range: [22, 27] },
+                        { text: `Sender IP address: ${opts.senderIp}`, range: [28, 31] },
+                        { text: `Target MAC address: ${opts.targetMac}`, range: [32, 37] },
+                        { text: `Target IP address: ${opts.targetIp}`, range: [38, 41] },
+                        ...(opts.expert ? [{ text: opts.expert, range: [14, 41], expert: true }] : [])
+                    ]
+                }
+            ];
+
+            return {
+                no: opts.no,
+                time: opts.time,
+                delta: opts.delta,
+                tod: `19:34:${(10 + opts.time).toFixed(4).padStart(7, '0')}`,
+                src: opts.srcLabel || opts.senderMac,
+                dst: opts.dstLabel || opts.dstMac,
+                proto: 'ARP',
+                len: bytes.length,
+                info: opts.info,
+                rowClass: opts.rowClass || 'pkt-row-arp',
+                streamId: 0,
+                dir: 'c2s',
+                streamText: `[Layer 2 ARP Frame — No TCP/UDP Stream] ${opts.info}`,
+                bytes,
+                tree,
+                meta: {
+                    ipSrc: opts.senderIp,
+                    ipDst: opts.targetIp,
+                    l4: 'ARP',
+                    srcPort: 0,
+                    dstPort: 0,
+                    protoLower: 'arp',
+                    dupIp: Boolean(opts.expert)
+                }
+            };
+        }
+
+        /* =========================================================================
+           10 COMPREHENSIVE REAL-WORLD SCENARIO DATASETS
+           ========================================================================= */
+        const SCENARIOS = [
+            // ---------------------------------------------------------------------
+            // SCENARIO 01: HTTP CLEARTEXT CREDENTIAL HARVEST
+            // ---------------------------------------------------------------------
+            {
+                id: 'scen-01',
+                shortName: '01. HTTP Password',
+                ticket: 'INC-2026-01 • HTTP / TCP 80',
+                severity: 'CRITICAL',
+                sevClass: 'sev-crit',
+                fileName: 'intranet_login_capture.pcapng',
+                title: 'Cleartext HTTP Form Login & Session Hijack',
+                topology: 'Client: 10.12.4.55 (a4:83:e7:10:22:33)\nServer: 10.12.1.20 (portal.corp.local:80)\nTap:    SPAN Port on Core Switch SW-02',
+                story: 'The Security Operations Center detected an unauthorized export of employee payroll records from the legacy internal portal (portal.corp.local). Because the portal still runs over unencrypted HTTP (port 80), an on-path packet capture recorded the entire authentication exchange.',
+                objectives: [
+                    'Filter for HTTP POST requests using: http.request.method == "POST"',
+                    'Inspect the HTML Form URL Encoded layer in Packet #7 to extract the compromised username and cleartext password.',
+                    'Identify the session cookie issued by the server in Packet #8.'
+                ],
+                quickChips: ['http', 'http.request.method == "POST"', 'dns', 'tcp.port == 80'],
+                questions: [
+                    { id: 'q1', label: 'Compromised Username:', placeholder: 'e.g., j.smith', answer: 'm.vance' },
+                    { id: 'q2', label: 'Extracted Cleartext Password:', placeholder: 'Exact password string', answer: 'Winter2026!ChangeMe' },
+                    { id: 'q3', label: 'Hijacked Session Cookie Value:', placeholder: 'Value of session_id', answer: 'sess_99481a7f2b' }
+                ],
+                hint: 'Click Packet #7 (POST /auth/login) and expand the "HTML Form URL Encoded" layer in Pane 2, or click Follow Stream on Packet #7.',
+                debrief: 'HTTP transmits headers, cookies, and POST bodies in plaintext. Any passive observer on the Wi-Fi segment or switched SPAN port can read credentials immediately. Remediation: Enforce HTTPS (TLS 1.3) with HSTS and mark all session cookies with Secure and HttpOnly flags.',
+                packets: [
+                    buildIpPacket({
+                        no: 1, time: 0.0000, delta: 0.0000, l4: 'UDP', proto: 'DNS',
+                        srcIp: '10.12.4.55', dstIp: '10.12.1.2', srcPort: 53112, dstPort: 53,
+                        rowClass: 'pkt-row-udp', streamId: 0, dir: 'c2s',
+                        info: 'Standard query 0x1b42 A portal.corp.local',
+                        payloadText: '\x1b\x42\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x06portal\x04corp\x05local\x00\x00\x01\x00\x01',
+                        streamText: 'DNS Query: A portal.corp.local\n',
+                        appLayer: { label: 'Domain Name System (query)', fields: [{ text: 'Transaction ID: 0x1b42', offset: [0, 1] }, { text: 'Queries: portal.corp.local: type A, class IN', offset: [12, 28] }] },
+                        meta: { dnsQry: 'portal.corp.local' }
+                    }),
+                    buildIpPacket({
+                        no: 2, time: 0.0021, delta: 0.0021, l4: 'UDP', proto: 'DNS',
+                        srcIp: '10.12.1.2', dstIp: '10.12.4.55', srcPort: 53, dstPort: 53112,
+                        rowClass: 'pkt-row-udp', streamId: 0, dir: 's2c',
+                        info: 'Standard query response 0x1b42 A portal.corp.local A 10.12.1.20',
+                        payloadText: '\x1b\x42\x81\x80\x00\x01\x00\x01\x00\x00\x00\x00\x06portal\x04corp\x05local\x00\x00\x01\x00\x01\x0a\x0c\x01\x14',
+                        streamText: 'DNS Answer: portal.corp.local -> 10.12.1.20\n',
+                        appLayer: { label: 'Domain Name System (response)', fields: [{ text: 'Answers: portal.corp.local: type A, addr 10.12.1.20', offset: [29, 32] }] },
+                        meta: { dnsQry: 'portal.corp.local' }
+                    }),
+                    buildIpPacket({
+                        no: 3, time: 0.0040, delta: 0.0019, l4: 'TCP', proto: 'TCP',
+                        srcIp: '10.12.4.55', dstIp: '10.12.1.20', srcPort: 49810, dstPort: 80,
+                        seq: 0, ack: 0, flags: 0x02, flagStr: 'SYN', streamId: 1, dir: 'c2s',
+                        info: '49810 → 80 [SYN] Seq=0 Win=65535 Len=0'
+                    }),
+                    buildIpPacket({
+                        no: 4, time: 0.0054, delta: 0.0014, l4: 'TCP', proto: 'TCP',
+                        srcIp: '10.12.1.20', dstIp: '10.12.4.55', srcPort: 80, dstPort: 49810,
+                        seq: 0, ack: 1, flags: 0x12, flagStr: 'SYN, ACK', streamId: 1, dir: 's2c',
+                        info: '80 → 49810 [SYN, ACK] Seq=0 Ack=1 Win=65535 Len=0'
+                    }),
+                    buildIpPacket({
+                        no: 5, time: 0.0056, delta: 0.0002, l4: 'TCP', proto: 'TCP',
+                        srcIp: '10.12.4.55', dstIp: '10.12.1.20', srcPort: 49810, dstPort: 80,
+                        seq: 1, ack: 1, flags: 0x10, flagStr: 'ACK', streamId: 1, dir: 'c2s',
+                        info: '49810 → 80 [ACK] Seq=1 Ack=1 Win=65535 Len=0'
+                    }),
+                    buildIpPacket({
+                        no: 6, time: 0.0062, delta: 0.0006, l4: 'TCP', proto: 'HTTP',
+                        srcIp: '10.12.4.55', dstIp: '10.12.1.20', srcPort: 49810, dstPort: 80,
+                        seq: 1, ack: 1, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-http', streamId: 1, dir: 'c2s',
+                        info: 'GET /login HTTP/1.1',
+                        payloadText: 'GET /login HTTP/1.1\r\nHost: portal.corp.local\r\nUser-Agent: Mozilla/5.0\r\n\r\n',
+                        appLayer: { label: 'Hypertext Transfer Protocol', fields: [{ text: 'GET /login HTTP/1.1', offset: [0, 18] }, { text: 'Host: portal.corp.local', offset: [21, 43] }] },
+                        meta: { httpMethod: 'GET' }
+                    }),
+                    buildIpPacket({
+                        no: 7, time: 1.4210, delta: 1.4148, l4: 'TCP', proto: 'HTTP',
+                        srcIp: '10.12.4.55', dstIp: '10.12.1.20', srcPort: 49810, dstPort: 80,
+                        seq: 72, ack: 1, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-http', streamId: 1, dir: 'c2s',
+                        info: 'POST /auth/login HTTP/1.1  (application/x-www-form-urlencoded)',
+                        payloadText: 'POST /auth/login HTTP/1.1\r\nHost: portal.corp.local\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 45\r\n\r\nusername=m.vance&password=Winter2026!ChangeMe',
+                        appLayer: {
+                            label: 'HTML Form URL Encoded: application/x-www-form-urlencoded',
+                            fields: [
+                                { text: 'Request Method: POST /auth/login', offset: [0, 24] },
+                                { text: 'Form item: "username" = "m.vance"', offset: [122, 137], expert: true },
+                                { text: 'Form item: "password" = "Winter2026!ChangeMe"', offset: [139, 166], expert: true }
+                            ]
+                        },
+                        meta: { httpMethod: 'POST' }
+                    }),
+                    buildIpPacket({
+                        no: 8, time: 1.4480, delta: 0.0270, l4: 'TCP', proto: 'HTTP',
+                        srcIp: '10.12.1.20', dstIp: '10.12.4.55', srcPort: 80, dstPort: 49810,
+                        seq: 1, ack: 239, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-http', streamId: 1, dir: 's2c',
+                        info: 'HTTP/1.1 302 Found  (Set-Cookie: session_id=sess_99481a7f2b)',
+                        payloadText: 'HTTP/1.1 302 Found\r\nLocation: /dashboard\r\nSet-Cookie: session_id=sess_99481a7f2b; Path=/\r\nContent-Length: 0\r\n\r\n',
+                        appLayer: {
+                            label: 'Hypertext Transfer Protocol (302 Found)',
+                            fields: [
+                                { text: 'Status Code: 302 Found', offset: [0, 17] },
+                                { text: 'Set-Cookie: session_id=sess_99481a7f2b; Path=/', offset: [42, 87], expert: true }
+                            ]
+                        }
+                    }),
+                    buildIpPacket({
+                        no: 9, time: 1.4612, delta: 0.0132, l4: 'TCP', proto: 'HTTP',
+                        srcIp: '10.12.4.55', dstIp: '10.12.1.20', srcPort: 49810, dstPort: 80,
+                        seq: 239, ack: 111, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-http', streamId: 1, dir: 'c2s',
+                        info: 'GET /admin/export.csv HTTP/1.1',
+                        payloadText: 'GET /admin/export.csv HTTP/1.1\r\nHost: portal.corp.local\r\nCookie: session_id=sess_99481a7f2b\r\n\r\n',
+                        appLayer: {
+                            label: 'Hypertext Transfer Protocol',
+                            fields: [
+                                { text: 'GET /admin/export.csv HTTP/1.1', offset: [0, 29] },
+                                { text: 'Cookie: session_id=sess_99481a7f2b', offset: [57, 89] }
+                            ]
+                        },
+                        meta: { httpMethod: 'GET' }
+                    })
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // SCENARIO 02: SIP & RTP VOIP CALL SETUP & MEDIA STREAM
+            // ---------------------------------------------------------------------
+            {
+                id: 'scen-02',
+                shortName: '02. SIP / VoIP',
+                ticket: 'INC-2026-02 • SIP & RTP / UDP',
+                severity: 'MEDIUM',
+                sevClass: 'sev-med',
+                fileName: 'voip_call_ext1042.pcapng',
+                title: 'VoIP Call Signaling (SIP) & RTP Audio Stream',
+                topology: 'Caller: 10.20.4.15 (Deskphone Ext 1042)\nPBX:    10.20.1.10 (Asterisk SIP Proxy :5060)\nCallee: 10.20.4.99 (Helpdesk Ext 2088)',
+                story: 'A telecom engineer captured an internal VoIP call from extension 1042 to 2088 to verify codec negotiation and RTP media port allocation. SIP handles call setup on UDP 5060, while actual voice audio flows directly peer-to-peer over RTP.',
+                objectives: [
+                    'Filter for SIP signaling messages using: sip',
+                    'Inspect the SDP (Session Description Protocol) body in Packet #1 (INVITE) to find the negotiated RTP audio port.',
+                    'Verify the caller SIP extension and codec used in the RTP stream (Packets #6–#8).'
+                ],
+                quickChips: ['sip', 'rtp', 'sip || rtp', 'udp.port == 5060'],
+                questions: [
+                    { id: 'q1', label: 'Caller Extension Number:', placeholder: '4-digit extension', answer: '1042' },
+                    { id: 'q2', label: 'Negotiated RTP Audio Port (from SDP):', placeholder: 'e.g., 16400', answer: '16400' },
+                    { id: 'q3', label: 'Callee Extension Number:', placeholder: '4-digit extension', answer: '2088' }
+                ],
+                hint: 'Open Packet #1 (INVITE sip:2088@10.20.1.10) and look at the SDP line "m=audio 16400 RTP/AVP 0".',
+                debrief: 'SIP separates signaling (UDP/TCP 5060) from media (RTP over dynamic high UDP ports). Firewalls with broken SIP ALG helpers often rewrite the SDP "c=" or "m=" lines incorrectly, causing one-way audio. Always verify both SIP SDP port negotiation and bidirectional RTP packets.',
+                packets: [
+                    buildIpPacket({
+                        no: 1, time: 0.0000, delta: 0.0000, l4: 'UDP', proto: 'SIP',
+                        srcIp: '10.20.4.15', dstIp: '10.20.1.10', srcPort: 5060, dstPort: 5060,
+                        rowClass: 'pkt-row-udp', streamId: 0, dir: 'c2s',
+                        info: 'Request: INVITE sip:2088@10.20.1.10 | with session description',
+                        payloadText: 'INVITE sip:2088@10.20.1.10 SIP/2.0\r\nFrom: "Desk 1042" <sip:1042@10.20.1.10>;tag=a19f\r\nTo: <sip:2088@10.20.1.10>\r\nCall-ID: 88412-voip@10.20.4.15\r\nContent-Type: application/sdp\r\n\r\nv=0\r\nc=IN IP4 10.20.4.15\r\nm=audio 16400 RTP/AVP 0\r\na=rtpmap:0 PCMU/8000\r\n',
+                        appLayer: {
+                            label: 'Session Initiation Protocol (INVITE) + SDP',
+                            fields: [
+                                { text: 'Request-Line: INVITE sip:2088@10.20.1.10 SIP/2.0', offset: [0, 34] },
+                                { text: 'From: "Desk 1042" <sip:1042@10.20.1.10>', offset: [37, 75] },
+                                { text: 'Media Description (SDP): m=audio 16400 RTP/AVP 0 (G.711 PCMU)', offset: [186, 211], expert: true }
+                            ]
+                        },
+                        meta: { sipMethod: 'INVITE' }
+                    }),
+                    buildIpPacket({
+                        no: 2, time: 0.0032, delta: 0.0032, l4: 'UDP', proto: 'SIP',
+                        srcIp: '10.20.1.10', dstIp: '10.20.4.15', srcPort: 5060, dstPort: 5060,
+                        rowClass: 'pkt-row-udp', streamId: 0, dir: 's2c',
+                        info: 'Status: 100 Trying',
+                        payloadText: 'SIP/2.0 100 Trying\r\nCall-ID: 88412-voip@10.20.4.15\r\nContent-Length: 0\r\n\r\n',
+                        appLayer: { label: 'Session Initiation Protocol (100 Trying)', fields: [{ text: 'Status-Line: SIP/2.0 100 Trying', offset: [0, 17] }] }
+                    }),
+                    buildIpPacket({
+                        no: 3, time: 0.0410, delta: 0.0378, l4: 'UDP', proto: 'SIP',
+                        srcIp: '10.20.1.10', dstIp: '10.20.4.15', srcPort: 5060, dstPort: 5060,
+                        rowClass: 'pkt-row-udp', streamId: 0, dir: 's2c',
+                        info: 'Status: 180 Ringing',
+                        payloadText: 'SIP/2.0 180 Ringing\r\nCall-ID: 88412-voip@10.20.4.15\r\nContent-Length: 0\r\n\r\n',
+                        appLayer: { label: 'Session Initiation Protocol (180 Ringing)', fields: [{ text: 'Status-Line: SIP/2.0 180 Ringing', offset: [0, 18] }] }
+                    }),
+                    buildIpPacket({
+                        no: 4, time: 1.8500, delta: 1.8090, l4: 'UDP', proto: 'SIP',
+                        srcIp: '10.20.1.10', dstIp: '10.20.4.15', srcPort: 5060, dstPort: 5060,
+                        rowClass: 'pkt-row-udp', streamId: 0, dir: 's2c',
+                        info: 'Status: 200 OK | with session description (Callee RTP 18200)',
+                        payloadText: 'SIP/2.0 200 OK\r\nCall-ID: 88412-voip@10.20.4.15\r\nContent-Type: application/sdp\r\n\r\nv=0\r\nc=IN IP4 10.20.4.99\r\nm=audio 18200 RTP/AVP 0\r\n',
+                        appLayer: { label: 'Session Initiation Protocol (200 OK)', fields: [{ text: 'Status-Line: SIP/2.0 200 OK', offset: [0, 13] }, { text: 'Callee Media Port: m=audio 18200 RTP/AVP 0', offset: [97, 122] }] }
+                    }),
+                    buildIpPacket({
+                        no: 5, time: 1.8520, delta: 0.0020, l4: 'UDP', proto: 'SIP',
+                        srcIp: '10.20.4.15', dstIp: '10.20.1.10', srcPort: 5060, dstPort: 5060,
+                        rowClass: 'pkt-row-udp', streamId: 0, dir: 'c2s',
+                        info: 'Request: ACK sip:2088@10.20.4.99:5060',
+                        payloadText: 'ACK sip:2088@10.20.4.99:5060 SIP/2.0\r\nCall-ID: 88412-voip@10.20.4.15\r\n\r\n',
+                        appLayer: { label: 'Session Initiation Protocol (ACK)', fields: [{ text: 'Request-Line: ACK sip:2088@10.20.4.99:5060 SIP/2.0', offset: [0, 35] }] },
+                        meta: { sipMethod: 'ACK' }
+                    }),
+                    buildIpPacket({
+                        no: 6, time: 1.8720, delta: 0.0200, l4: 'UDP', proto: 'RTP',
+                        srcIp: '10.20.4.15', dstIp: '10.20.4.99', srcPort: 16400, dstPort: 18200,
+                        rowClass: 'pkt-row-udp', streamId: 1, dir: 'c2s',
+                        info: 'PT=ITU-T G.711 PCMU, SSRC=0x4E112233, Seq=1001, Time=160',
+                        payloadBytes: [0x80, 0x00, 0x03, 0xe9, 0x00, 0x00, 0x00, 0xa0, 0x4e, 0x11, 0x22, 0x33, 0xff, 0xfe, 0xfd, 0xfc],
+                        streamText: '[RTP Voice Audio Frame Seq=1001 Payload=G.711 PCMU 160 samples]\n',
+                        appLayer: { label: 'Real-Time Transport Protocol (RTP)', fields: [{ text: 'Payload type: ITU-T G.711 PCMU (0)', offset: [1, 1] }, { text: 'Sequence number: 1001', offset: [2, 3] }, { text: 'Synchronization Source identifier: 0x4e112233', offset: [8, 11] }] }
+                    }),
+                    buildIpPacket({
+                        no: 7, time: 1.8920, delta: 0.0200, l4: 'UDP', proto: 'RTP',
+                        srcIp: '10.20.4.99', dstIp: '10.20.4.15', srcPort: 18200, dstPort: 16400,
+                        rowClass: 'pkt-row-udp', streamId: 1, dir: 's2c',
+                        info: 'PT=ITU-T G.711 PCMU, SSRC=0x9A776655, Seq=401, Time=160',
+                        payloadBytes: [0x80, 0x00, 0x01, 0x91, 0x00, 0x00, 0x00, 0xa0, 0x9a, 0x77, 0x66, 0x55, 0x7f, 0x7e, 0x7d, 0x7c],
+                        streamText: '[RTP Voice Audio Frame Seq=401 Payload=G.711 PCMU 160 samples]\n',
+                        appLayer: { label: 'Real-Time Transport Protocol (RTP)', fields: [{ text: 'Payload type: ITU-T G.711 PCMU (0)', offset: [1, 1] }, { text: 'Sequence number: 401', offset: [2, 3] }] }
+                    }),
+                    buildIpPacket({
+                        no: 8, time: 5.1200, delta: 3.2280, l4: 'UDP', proto: 'SIP',
+                        srcIp: '10.20.4.15', dstIp: '10.20.1.10', srcPort: 5060, dstPort: 5060,
+                        rowClass: 'pkt-row-udp', streamId: 0, dir: 'c2s',
+                        info: 'Request: BYE sip:2088@10.20.4.99:5060',
+                        payloadText: 'BYE sip:2088@10.20.4.99:5060 SIP/2.0\r\nCall-ID: 88412-voip@10.20.4.15\r\n\r\n',
+                        appLayer: { label: 'Session Initiation Protocol (BYE)', fields: [{ text: 'Request-Line: BYE sip:2088@10.20.4.99:5060 SIP/2.0', offset: [0, 35] }] },
+                        meta: { sipMethod: 'BYE' }
+                    })
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // SCENARIO 03: TLS 1.3 HANDSHAKE & SUSPICIOUS SNI
+            // ---------------------------------------------------------------------
+            {
+                id: 'scen-03',
+                shortName: '03. TLS 1.3 SNI',
+                ticket: 'INC-2026-03 • TLSv1.3 / TCP 443',
+                severity: 'HIGH',
+                sevClass: 'sev-high',
+                fileName: 'outbound_tls_beacon.pcapng',
+                title: 'TLS 1.3 Handshake & Unencrypted SNI Inspection',
+                topology: 'Workstation: 192.168.10.54 (FIN-WS-09)\nExternal IP: 185.220.101.44:443\nSensor:      Perimeter Firewall Mirror',
+                story: 'Even when an attacker encrypts command-and-control traffic using TLS 1.3, the initial Client Hello handshake must reveal the target domain name in plaintext via the Server Name Indication (SNI) extension so shared CDNs can route the connection.',
+                objectives: [
+                    'Filter for TLS Client Hello packets using: tls.handshake.type == 1',
+                    'Expand the TLSv1.3 Record Layer in Packet #4 to extract the Server Name Indication (SNI) hostname.',
+                    'Check Packet #8 to see why a second connection attempt failed with a TLS Alert.'
+                ],
+                quickChips: ['tls', 'tls.handshake.type == 1', 'ip.addr == 185.220.101.44', 'tcp.port == 443'],
+                questions: [
+                    { id: 'q1', label: 'Suspicious SNI Hostname:', placeholder: 'Domain inside Client Hello', answer: 'update-cdn-telemetry.xyz' },
+                    { id: 'q2', label: 'Negotiated Cipher Suite:', placeholder: 'e.g., TLS_AES_256_GCM_SHA384', answer: 'TLS_AES_256_GCM_SHA384' },
+                    { id: 'q3', label: 'TLS Alert Description in Packet #8:', placeholder: 'e.g., Unknown CA', answer: 'Unknown CA' }
+                ],
+                hint: 'Select Packet #4 (Client Hello) and inspect the Extension: server_name field in Pane 2.',
+                debrief: 'TLS 1.3 encrypts certificates and application payloads, but SNI remains visible in the Client Hello unless Encrypted Client Hello (ECH) is deployed. SOC teams routinely alert on newly registered domains (.xyz) appearing in TLS SNI fields.',
+                packets: [
+                    buildIpPacket({
+                        no: 1, time: 0.0000, delta: 0.0000, l4: 'TCP', proto: 'TCP',
+                        srcIp: '192.168.10.54', dstIp: '185.220.101.44', srcPort: 55210, dstPort: 443,
+                        seq: 0, ack: 0, flags: 0x02, flagStr: 'SYN', streamId: 0, dir: 'c2s',
+                        info: '55210 → 443 [SYN] Seq=0 Win=65535 Len=0'
+                    }),
+                    buildIpPacket({
+                        no: 2, time: 0.0310, delta: 0.0310, l4: 'TCP', proto: 'TCP',
+                        srcIp: '185.220.101.44', dstIp: '192.168.10.54', srcPort: 443, dstPort: 55210,
+                        seq: 0, ack: 1, flags: 0x12, flagStr: 'SYN, ACK', streamId: 0, dir: 's2c',
+                        info: '443 → 55210 [SYN, ACK] Seq=0 Ack=1 Win=65535 Len=0'
+                    }),
+                    buildIpPacket({
+                        no: 3, time: 0.0312, delta: 0.0002, l4: 'TCP', proto: 'TCP',
+                        srcIp: '192.168.10.54', dstIp: '185.220.101.44', srcPort: 55210, dstPort: 443,
+                        seq: 1, ack: 1, flags: 0x10, flagStr: 'ACK', streamId: 0, dir: 'c2s',
+                        info: '55210 → 443 [ACK] Seq=1 Ack=1 Win=65535 Len=0'
+                    }),
+                    buildIpPacket({
+                        no: 4, time: 0.0325, delta: 0.0013, l4: 'TCP', proto: 'TLSv1.3',
+                        srcIp: '192.168.10.54', dstIp: '185.220.101.44', srcPort: 55210, dstPort: 443,
+                        seq: 1, ack: 1, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 'c2s',
+                        info: 'Client Hello (SNI=update-cdn-telemetry.xyz)',
+                        payloadBytes: [0x16, 0x03, 0x01, 0x00, 0x2c, 0x01, 0x00, 0x00, 0x28, 0x03, 0x03, ...asciiToBytes('SNI:update-cdn-telemetry.xyz')],
+                        streamText: '[TLSv1.3 Handshake: Client Hello]\nServer Name Indication (SNI): update-cdn-telemetry.xyz\nSupported Versions: TLS 1.3 (0x0304)\n',
+                        appLayer: {
+                            label: 'Transport Layer Security — TLSv1.3 Record Layer: Handshake Protocol: Client Hello',
+                            fields: [
+                                { text: 'Content Type: Handshake (22)', offset: [0, 0] },
+                                { text: 'Handshake Type: Client Hello (1)', offset: [5, 5] },
+                                { text: 'Extension: server_name (SNI) -> update-cdn-telemetry.xyz', offset: [11, 38], expert: true },
+                                { text: 'Extension: supported_versions -> TLS 1.3 (0x0304)', offset: [9, 10] }
+                            ]
+                        },
+                        meta: { tlsHandshakeType: 1 }
+                    }),
+                    buildIpPacket({
+                        no: 5, time: 0.0640, delta: 0.0315, l4: 'TCP', proto: 'TLSv1.3',
+                        srcIp: '185.220.101.44', dstIp: '192.168.10.54', srcPort: 443, dstPort: 55210,
+                        seq: 1, ack: 40, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 's2c',
+                        info: 'Server Hello, Change Cipher Spec, Application Data',
+                        payloadBytes: [0x16, 0x03, 0x03, 0x00, 0x22, 0x02, 0x00, 0x00, 0x1e, 0x13, 0x02, ...asciiToBytes('TLS_AES_256_GCM_SHA384')],
+                        streamText: '[TLSv1.3 Handshake: Server Hello]\nSelected Cipher Suite: TLS_AES_256_GCM_SHA384 (0x1302)\n',
+                        appLayer: {
+                            label: 'Transport Layer Security — Server Hello',
+                            fields: [
+                                { text: 'Handshake Type: Server Hello (2)', offset: [5, 5] },
+                                { text: 'Cipher Suite: TLS_AES_256_GCM_SHA384 (0x1302)', offset: [9, 32], expert: true }
+                            ]
+                        },
+                        meta: { tlsHandshakeType: 2 }
+                    }),
+                    buildIpPacket({
+                        no: 6, time: 0.0950, delta: 0.0310, l4: 'TCP', proto: 'TLSv1.3',
+                        srcIp: '192.168.10.54', dstIp: '185.220.101.44', srcPort: 55210, dstPort: 443,
+                        seq: 40, ack: 34, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 'c2s',
+                        info: 'Application Data (Encrypted Beacon Payload — 128 bytes)',
+                        payloadBytes: [0x17, 0x03, 0x03, 0x00, 0x18, 0x8f, 0x2a, 0x91, 0xc4, 0x77, 0x10, 0xee, 0x3b, 0x54, 0x99, 0x01],
+                        streamText: '[Encrypted TLSv1.3 Application Data: 8f 2a 91 c4 77 10 ee 3b...]\n',
+                        appLayer: { label: 'TLSv1.3 Record Layer: Application Data Protocol: http-over-tls', fields: [{ text: 'Content Type: Application Data (23)', offset: [0, 0] }, { text: 'Encrypted Application Data: 8f2a91c47710ee3b...', offset: [5, 15] }] }
+                    }),
+                    buildIpPacket({
+                        no: 7, time: 1.1200, delta: 1.0250, l4: 'TCP', proto: 'TLSv1.3',
+                        srcIp: '192.168.10.54', dstIp: '198.51.100.90', srcPort: 55218, dstPort: 443,
+                        seq: 1, ack: 1, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 1, dir: 'c2s',
+                        info: 'Client Hello (SNI=backup-c2.update-cdn-telemetry.xyz)',
+                        payloadBytes: [0x16, 0x03, 0x01, 0x00, 0x28, 0x01, ...asciiToBytes('backup-c2.update-cdn-telemetry.xyz')],
+                        appLayer: { label: 'TLSv1.3 Record Layer: Client Hello', fields: [{ text: 'Handshake Type: Client Hello (1)', offset: [5, 5] }, { text: 'Extension: server_name -> backup-c2.update-cdn-telemetry.xyz', offset: [6, 39] }] },
+                        meta: { tlsHandshakeType: 1 }
+                    }),
+                    buildIpPacket({
+                        no: 8, time: 1.1510, delta: 0.0310, l4: 'TCP', proto: 'TLSv1.3',
+                        srcIp: '192.168.10.54', dstIp: '198.51.100.90', srcPort: 55218, dstPort: 443,
+                        seq: 41, ack: 1, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-err', streamId: 1, dir: 'c2s',
+                        info: 'Alert (Level: Fatal, Description: Unknown CA)',
+                        payloadBytes: [0x15, 0x03, 0x03, 0x00, 0x02, 0x02, 0x30],
+                        appLayer: {
+                            label: 'TLSv1.3 Record Layer: Alert (Level: Fatal, Description: Unknown CA)',
+                            fields: [
+                                { text: 'Content Type: Alert (21)', offset: [0, 0] },
+                                { text: 'Level: Fatal (2)', offset: [5, 5] },
+                                { text: 'Description: Unknown CA (48)', offset: [6, 6], expert: true }
+                            ]
+                        }
+                    })
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // SCENARIO 04: ACTIVE DIRECTORY DC LOGIN & KERBEROASTING
+            // ---------------------------------------------------------------------
+            {
+                id: 'scen-04',
+                shortName: '04. DC Kerberos',
+                ticket: 'INC-2026-04 • Kerberos / TCP 88',
+                severity: 'CRITICAL',
+                sevClass: 'sev-crit',
+                fileName: 'dc01_kerberos_tgs_spike.pcapng',
+                title: 'Domain Controller Login & Kerberoasting Attack',
+                topology: 'Workstation: 10.0.5.42 (User: j.doe)\nDomain Ctrl: 10.0.0.10 (DC01.CORP.LOCAL :88)\nTarget Svc:  MSSQLSvc/sql01.corp.local:1433',
+                story: 'Domain Controller DC01 logged a burst of Kerberos Ticket Granting Service requests (TGS-REQ) from standard user j.doe. Attackers perform "Kerberoasting" by requesting TGS tickets for Service Principal Names (SPNs) and downgrading the requested encryption to weak RC4-HMAC (etype 23) so the ticket hash can be cracked offline.',
+                objectives: [
+                    'Filter for Kerberos traffic using: kerberos',
+                    'Identify the initial user principal authenticating in Packet #1 (AS-REQ).',
+                    'Inspect Packet #3 (TGS-REQ) to extract the targeted Service Principal Name (SPN) and weak encryption type.'
+                ],
+                quickChips: ['kerberos', 'kerberos.msg_type == 12', 'ip.addr == 10.0.0.10', 'tcp.port == 88'],
+                questions: [
+                    { id: 'q1', label: 'Authenticating Domain User:', placeholder: 'e.g., a.smith', answer: 'j.doe' },
+                    { id: 'q2', label: 'Targeted Service Principal Name (SPN):', placeholder: 'e.g., HTTP/web01', answer: 'MSSQLSvc/sql01.corp.local:1433' },
+                    { id: 'q3', label: 'Weak Encryption Type Requested:', placeholder: 'e.g., RC4-HMAC', answer: 'RC4-HMAC' }
+                ],
+                hint: 'Click Packet #3 (TGS-REQ) and examine the sname (Service Name) and etype fields in Pane 2.',
+                debrief: 'In normal Windows domains, modern Kerberos negotiates AES256-CTS-HMAC-SHA1 (etype 18). Seeing a single user request TGS tickets with RC4-HMAC (etype 23) for SQL or IIS service accounts is a high-confidence indicator of Kerberoasting (e.g., Rubeus or Impacket GetUserSPNs).',
+                packets: [
+                    buildIpPacket({
+                        no: 1, time: 0.0000, delta: 0.0000, l4: 'TCP', proto: 'KRB5',
+                        srcIp: '10.0.5.42', dstIp: '10.0.0.10', srcPort: 51402, dstPort: 88,
+                        seq: 1, ack: 1, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 'c2s',
+                        info: 'AS-REQ (cname: j.doe, realm: CORP.LOCAL, sname: krbtgt/CORP.LOCAL)',
+                        payloadBytes: [0x6a, 0x81, 0x40, ...asciiToBytes('AS-REQ|CORP.LOCAL|j.doe|krbtgt/CORP.LOCAL|etype:AES256')],
+                        streamText: '[Kerberos AS-REQ] Client: j.doe@CORP.LOCAL -> krbtgt/CORP.LOCAL\n',
+                        appLayer: {
+                            label: 'Kerberos — AS-REQ (Authentication Service Request)',
+                            fields: [
+                                { text: 'msg-type: krb-as-req (10)', offset: [3, 8] },
+                                { text: 'realm: CORP.LOCAL', offset: [10, 19] },
+                                { text: 'cname (Client Principal): j.doe', offset: [21, 25], expert: true },
+                                { text: 'sname (Service): krbtgt/CORP.LOCAL', offset: [27, 43] }
+                            ]
+                        },
+                        meta: { protoLower: 'kerberos', krbMsgType: 10 }
+                    }),
+                    buildIpPacket({
+                        no: 2, time: 0.0045, delta: 0.0045, l4: 'TCP', proto: 'KRB5',
+                        srcIp: '10.0.0.10', dstIp: '10.0.5.42', srcPort: 88, dstPort: 51402,
+                        seq: 1, ack: 60, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 's2c',
+                        info: 'AS-REP (TGT Issued for j.doe@CORP.LOCAL)',
+                        payloadBytes: [0x6b, 0x81, 0x38, ...asciiToBytes('AS-REP|CORP.LOCAL|j.doe|TGT_TICKET_GRANTED')],
+                        streamText: '[Kerberos AS-REP] TGT Issued for j.doe@CORP.LOCAL\n',
+                        appLayer: {
+                            label: 'Kerberos — AS-REP (Ticket Granting Ticket Issued)',
+                            fields: [
+                                { text: 'msg-type: krb-as-rep (11)', offset: [3, 8] },
+                                { text: 'crealm: CORP.LOCAL | cname: j.doe', offset: [10, 25] }
+                            ]
+                        },
+                        meta: { protoLower: 'kerberos', krbMsgType: 11 }
+                    }),
+                    buildIpPacket({
+                        no: 3, time: 0.0190, delta: 0.0145, l4: 'TCP', proto: 'KRB5',
+                        srcIp: '10.0.5.42', dstIp: '10.0.0.10', srcPort: 51405, dstPort: 88,
+                        seq: 1, ack: 1, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-err', streamId: 1, dir: 'c2s',
+                        info: 'TGS-REQ (sname: MSSQLSvc/sql01.corp.local:1433, etype: RC4-HMAC [23])',
+                        payloadBytes: [0x6c, 0x81, 0x52, ...asciiToBytes('TGS-REQ|MSSQLSvc/sql01.corp.local:1433|etype:RC4-HMAC(23)')],
+                        streamText: '[Kerberos TGS-REQ] SPN: MSSQLSvc/sql01.corp.local:1433 | Requested Encryption: RC4-HMAC (23)\n',
+                        appLayer: {
+                            label: 'Kerberos — TGS-REQ (Suspicious SPN Ticket Request)',
+                            fields: [
+                                { text: 'msg-type: krb-tgs-req (12)', offset: [3, 9] },
+                                { text: 'sname (SPN): MSSQLSvc/sql01.corp.local:1433', offset: [11, 40], expert: true },
+                                { text: 'etype: eTYPE-ARCFOUR-HMAC-MD5 / RC4-HMAC (23)', offset: [42, 58], expert: true }
+                            ]
+                        },
+                        meta: { protoLower: 'kerberos', krbMsgType: 12 }
+                    }),
+                    buildIpPacket({
+                        no: 4, time: 0.0221, delta: 0.0031, l4: 'TCP', proto: 'KRB5',
+                        srcIp: '10.0.0.10', dstIp: '10.0.5.42', srcPort: 88, dstPort: 51405,
+                        seq: 1, ack: 62, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 1, dir: 's2c',
+                        info: 'TGS-REP (Service Ticket Encrypted with RC4-HMAC Returned)',
+                        payloadBytes: [0x6d, 0x81, 0x48, ...asciiToBytes('TGS-REP|MSSQLSvc/sql01.corp.local:1433|ENC_RC4_BLOB')],
+                        streamText: '[Kerberos TGS-REP] Returned RC4-HMAC encrypted service ticket for MSSQLSvc/sql01.corp.local:1433\n',
+                        appLayer: {
+                            label: 'Kerberos — TGS-REP',
+                            fields: [
+                                { text: 'msg-type: krb-tgs-rep (13)', offset: [3, 9] },
+                                { text: 'ticket sname: MSSQLSvc/sql01.corp.local:1433', offset: [11, 40] }
+                            ]
+                        },
+                        meta: { protoLower: 'kerberos', krbMsgType: 13 }
+                    })
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // SCENARIO 05: SMB2 LATERAL MOVEMENT & NTLMv2 NETWORK LOGIN
+            // ---------------------------------------------------------------------
+            {
+                id: 'scen-05',
+                shortName: '05. SMB2 Lateral',
+                ticket: 'INC-2026-05 • SMB2 & NTLMSSP / TCP 445',
+                severity: 'CRITICAL',
+                sevClass: 'sev-crit',
+                fileName: 'smb2_admin_share_lateral.pcapng',
+                title: 'Network Share Lateral Movement & NTLMv2 Auth',
+                topology: 'Source Host: 172.16.8.21 (Compromised Jumpbox)\nFile Server: 172.16.8.5  (FS-PROD-01 :445)',
+                story: 'During an internal incident response sweep, analysts observed workstation 172.16.8.21 authenticating over SMB2 (port 445) to production file server 172.16.8.5, mapping a hidden administrative share, and staging a binary.',
+                objectives: [
+                    'Filter for SMB2 and NTLM authentication frames using: smb2 || ntlmssp',
+                    'Inspect Packet #4 (NTLMSSP_AUTH) to identify the compromised domain service account.',
+                    'Check Packet #5 (Tree Connect) and Packet #6 (Create Request) to identify the hidden share and dropped filename.'
+                ],
+                quickChips: ['smb2', 'ntlmssp', 'smb2 || ntlmssp', 'tcp.port == 445'],
+                questions: [
+                    { id: 'q1', label: 'Authenticating NTLM Username:', placeholder: 'e.g., administrator', answer: 'svc_backup' },
+                    { id: 'q2', label: 'Mapped Administrative Share:', placeholder: 'e.g., C$ or ADMIN$', answer: 'ADMIN$' },
+                    { id: 'q3', label: 'Staged Executable Filename:', placeholder: 'e.g., update.exe', answer: 'payload.exe' }
+                ],
+                hint: 'Look at Packet #4 for NTLMSSP User name, Packet #5 for Tree Path \\\\172.16.8.5\\ADMIN$, and Packet #6 for the filename.',
+                debrief: 'NTLMv2 challenge/response does not send the raw password over the wire, but it leaks the Domain, Username, Workstation Name, and NTLMv2 hash (which can be cracked offline). Restricting SMB port 445 east-west traffic between workstations and enforcing SMB signing stops lateral movement.',
+                packets: [
+                    buildIpPacket({
+                        no: 1, time: 0.0000, delta: 0.0000, l4: 'TCP', proto: 'SMB2',
+                        srcIp: '172.16.8.21', dstIp: '172.16.8.5', srcPort: 60112, dstPort: 445,
+                        seq: 1, ack: 1, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 'c2s',
+                        info: 'Negotiate Protocol Request (Dialects: SMB 2.1, SMB 3.0.2, SMB 3.1.1)',
+                        payloadBytes: [0xfe, 0x53, 0x4d, 0x42, ...asciiToBytes('NEGOTIATE_SMB_3.1.1')],
+                        appLayer: { label: 'SMB2 (Server Message Block Protocol version 2)', fields: [{ text: 'ProtocolId: 0xfe534d42 (SMB2)', offset: [0, 3] }, { text: 'Command: Negotiate Protocol (0)', offset: [4, 22] }] },
+                        meta: { protoLower: 'smb2', smbCmd: 0 }
+                    }),
+                    buildIpPacket({
+                        no: 2, time: 0.0012, delta: 0.0012, l4: 'TCP', proto: 'SMB2',
+                        srcIp: '172.16.8.5', dstIp: '172.16.8.21', srcPort: 445, dstPort: 60112,
+                        seq: 1, ack: 24, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 's2c',
+                        info: 'Negotiate Protocol Response (Selected Dialect: SMB 3.1.1)',
+                        payloadBytes: [0xfe, 0x53, 0x4d, 0x42, ...asciiToBytes('NEGOTIATE_RESP_3.1.1')],
+                        appLayer: { label: 'SMB2 Negotiate Protocol Response', fields: [{ text: 'Dialect: SMB 3.1.1 (0x0311)', offset: [4, 23] }] },
+                        meta: { protoLower: 'smb2', smbCmd: 0 }
+                    }),
+                    buildIpPacket({
+                        no: 3, time: 0.0025, delta: 0.0013, l4: 'TCP', proto: 'SMB2',
+                        srcIp: '172.16.8.5', dstIp: '172.16.8.21', srcPort: 445, dstPort: 60112,
+                        seq: 25, ack: 48, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 's2c',
+                        info: 'Session Setup Response, Error: STATUS_MORE_PROCESSING_REQUIRED, NTLMSSP_CHALLENGE',
+                        payloadBytes: [0xfe, 0x53, 0x4d, 0x42, ...asciiToBytes('NTLMSSP\x00\x02ServerChallenge:1122334455667788')],
+                        appLayer: { label: 'SMB2 Session Setup Response / NTLMSSP_CHALLENGE', fields: [{ text: 'NTLM Message Type: NTLMSSP_CHALLENGE (0x00000002)', offset: [4, 12] }, { text: 'NTLM Server Challenge: 1122334455667788', offset: [13, 44] }] },
+                        meta: { protoLower: 'ntlmssp', smbCmd: 1 }
+                    }),
+                    buildIpPacket({
+                        no: 4, time: 0.0041, delta: 0.0016, l4: 'TCP', proto: 'SMB2',
+                        srcIp: '172.16.8.21', dstIp: '172.16.8.5', srcPort: 60112, dstPort: 445,
+                        seq: 48, ack: 70, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 'c2s',
+                        info: 'Session Setup Request, NTLMSSP_AUTH, User: CORP\\svc_backup',
+                        payloadBytes: [0xfe, 0x53, 0x4d, 0x42, ...asciiToBytes('NTLMSSP\x00\x03Domain:CORP|User:svc_backup|Host:JUMPBOX-01')],
+                        streamText: '[SMB2 NTLMSSP_AUTH] Domain: CORP | User: svc_backup | Workstation: JUMPBOX-01\n',
+                        appLayer: {
+                            label: 'SMB2 Session Setup Request / NTLMSSP_AUTH',
+                            fields: [
+                                { text: 'NTLM Message Type: NTLMSSP_AUTH (0x00000003)', offset: [4, 12] },
+                                { text: 'Domain name: CORP', offset: [13, 23] },
+                                { text: 'User name: svc_backup', offset: [25, 39], expert: true },
+                                { text: 'Host name: JUMPBOX-01', offset: [41, 55] }
+                            ]
+                        },
+                        meta: { protoLower: 'ntlmssp', smbCmd: 1 }
+                    }),
+                    buildIpPacket({
+                        no: 5, time: 0.0059, delta: 0.0018, l4: 'TCP', proto: 'SMB2',
+                        srcIp: '172.16.8.21', dstIp: '172.16.8.5', srcPort: 60112, dstPort: 445,
+                        seq: 108, ack: 90, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-err', streamId: 0, dir: 'c2s',
+                        info: 'Tree Connect Request Tree: \\\\172.16.8.5\\ADMIN$',
+                        payloadBytes: [0xfe, 0x53, 0x4d, 0x42, ...asciiToBytes('TREE_CONNECT|\\\\172.16.8.5\\ADMIN$')],
+                        streamText: '[SMB2 Tree Connect] Path: \\\\172.16.8.5\\ADMIN$\n',
+                        appLayer: {
+                            label: 'SMB2 Tree Connect Request',
+                            fields: [
+                                { text: 'Command: Tree Connect (3)', offset: [4, 15] },
+                                { text: 'Tree: \\\\172.16.8.5\\ADMIN$', offset: [17, 35], expert: true }
+                            ]
+                        },
+                        meta: { protoLower: 'smb2', smbCmd: 3 }
+                    }),
+                    buildIpPacket({
+                        no: 6, time: 0.0074, delta: 0.0015, l4: 'TCP', proto: 'SMB2',
+                        srcIp: '172.16.8.21', dstIp: '172.16.8.5', srcPort: 60112, dstPort: 445,
+                        seq: 145, ack: 110, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-err', streamId: 0, dir: 'c2s',
+                        info: 'Create Request File: payload.exe (Disposition: Create/Overwrite)',
+                        payloadBytes: [0xfe, 0x53, 0x4d, 0x42, ...asciiToBytes('CREATE_FILE|payload.exe|WRITE_DATA')],
+                        streamText: '[SMB2 Create File] Filename: payload.exe | Access: GENERIC_WRITE\n',
+                        appLayer: {
+                            label: 'SMB2 Create Request',
+                            fields: [
+                                { text: 'Command: Create (5)', offset: [4, 14] },
+                                { text: 'File Name: payload.exe', offset: [16, 26], expert: true }
+                            ]
+                        },
+                        meta: { protoLower: 'smb2', smbCmd: 5 }
+                    })
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // SCENARIO 06: UNENCRYPTED LDAP DIRECTORY BIND (NETWORK LOGIN LEAK)
+            // ---------------------------------------------------------------------
+            {
+                id: 'scen-06',
+                shortName: '06. LDAP Login',
+                ticket: 'INC-2026-06 • LDAP / TCP 389',
+                severity: 'HIGH',
+                sevClass: 'sev-high',
+                fileName: 'legacy_appliance_ldap_bind.pcapng',
+                title: 'Unencrypted LDAP Simple Bind Credential Leak',
+                topology: 'Client Appliance: 10.10.20.88 (wiki-app01)\nDirectory Server: 10.10.1.5   (dc02.corp.local :389)',
+                story: 'A legacy Linux wiki server authenticates employee logins against Active Directory using plain LDAP on TCP port 389 instead of LDAPS (port 636). Both the service bind password and user lookup queries are exposed in cleartext.',
+                objectives: [
+                    'Filter for LDAP traffic using: ldap',
+                    'Inspect Packet #2 (bindRequest) to extract the Distinguished Name (DN) and plaintext Simple Bind password.',
+                    'Identify the target user account queried in Packet #4 (searchRequest).'
+                ],
+                quickChips: ['ldap', 'tcp.port == 389', 'ip.addr == 10.10.1.5'],
+                questions: [
+                    { id: 'q1', label: 'Bind Distinguished Name (DN):', placeholder: 'e.g., cn=bind,dc=corp,dc=local', answer: 'cn=admin_bind,dc=corp,dc=local' },
+                    { id: 'q2', label: 'Cleartext LDAP Simple Bind Password:', placeholder: 'Exact password string', answer: 'BindSecret#99' },
+                    { id: 'q3', label: 'Queried User sAMAccountName:', placeholder: 'Username searched in Packet #4', answer: 'r.chen' }
+                ],
+                hint: 'Click Packet #2 (bindRequest) and expand the Lightweight Directory Access Protocol layer in Pane 2.',
+                debrief: 'LDAP Simple Bind over port 389 transmits the full Distinguished Name and password in plaintext. Always migrate directory integrations to LDAPS (TCP 636) or LDAP with StartTLS and enforce LDAP Channel Binding on Domain Controllers.',
+                packets: [
+                    buildIpPacket({
+                        no: 1, time: 0.0000, delta: 0.0000, l4: 'TCP', proto: 'TCP',
+                        srcIp: '10.10.20.88', dstIp: '10.10.1.5', srcPort: 44190, dstPort: 389,
+                        seq: 0, ack: 0, flags: 0x02, flagStr: 'SYN', streamId: 0, dir: 'c2s',
+                        info: '44190 → 389 [SYN] Seq=0 Win=65535 Len=0'
+                    }),
+                    buildIpPacket({
+                        no: 2, time: 0.0018, delta: 0.0018, l4: 'TCP', proto: 'LDAP',
+                        srcIp: '10.10.20.88', dstIp: '10.10.1.5', srcPort: 44190, dstPort: 389,
+                        seq: 1, ack: 1, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-http', streamId: 0, dir: 'c2s',
+                        info: 'bindRequest(1) "cn=admin_bind,dc=corp,dc=local" simple',
+                        payloadBytes: [0x30, 0x38, 0x02, 0x01, 0x01, 0x60, ...asciiToBytes('cn=admin_bind,dc=corp,dc=local|simple:BindSecret#99')],
+                        streamText: '[LDAP bindRequest] DN: cn=admin_bind,dc=corp,dc=local | Auth: simple | Password: BindSecret#99\n',
+                        appLayer: {
+                            label: 'Lightweight Directory Access Protocol — bindRequest (0)',
+                            fields: [
+                                { text: 'messageID: 1', offset: [2, 4] },
+                                { text: 'protocolOp: bindRequest (0)', offset: [5, 5] },
+                                { text: 'name (DN): cn=admin_bind,dc=corp,dc=local', offset: [6, 35], expert: true },
+                                { text: 'authentication: simple (0) -> BindSecret#99', offset: [37, 56], expert: true }
+                            ]
+                        },
+                        meta: { protoLower: 'ldap' }
+                    }),
+                    buildIpPacket({
+                        no: 3, time: 0.0031, delta: 0.0013, l4: 'TCP', proto: 'LDAP',
+                        srcIp: '10.10.1.5', dstIp: '10.10.20.88', srcPort: 389, dstPort: 44190,
+                        seq: 1, ack: 58, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 's2c',
+                        info: 'bindResponse(1) success',
+                        payloadBytes: [0x30, 0x0c, 0x02, 0x01, 0x01, 0x61, 0x07, 0x0a, 0x01, 0x00, ...asciiToBytes('success')],
+                        streamText: '[LDAP bindResponse] Result: success (0)\n',
+                        appLayer: { label: 'Lightweight Directory Access Protocol — bindResponse (1)', fields: [{ text: 'resultCode: success (0)', offset: [10, 16] }] },
+                        meta: { protoLower: 'ldap' }
+                    }),
+                    buildIpPacket({
+                        no: 4, time: 0.0044, delta: 0.0013, l4: 'TCP', proto: 'LDAP',
+                        srcIp: '10.10.20.88', dstIp: '10.10.1.5', srcPort: 44190, dstPort: 389,
+                        seq: 58, ack: 19, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 'c2s',
+                        info: 'searchRequest(2) "dc=corp,dc=local" wholeSubtree (sAMAccountName=r.chen)',
+                        payloadBytes: [0x30, 0x35, 0x02, 0x01, 0x02, 0x63, ...asciiToBytes('base:dc=corp,dc=local|filter:(sAMAccountName=r.chen)')],
+                        streamText: '[LDAP searchRequest] Base: dc=corp,dc=local | Filter: (sAMAccountName=r.chen)\n',
+                        appLayer: {
+                            label: 'Lightweight Directory Access Protocol — searchRequest (3)',
+                            fields: [
+                                { text: 'baseObject: dc=corp,dc=local', offset: [6, 26] },
+                                { text: 'Filter: (sAMAccountName=r.chen)', offset: [28, 57], expert: true }
+                            ]
+                        },
+                        meta: { protoLower: 'ldap' }
+                    }),
+                    buildIpPacket({
+                        no: 5, time: 0.0060, delta: 0.0016, l4: 'TCP', proto: 'LDAP',
+                        srcIp: '10.10.1.5', dstIp: '10.10.20.88', srcPort: 389, dstPort: 44190,
+                        seq: 19, ack: 117, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 's2c',
+                        info: 'searchResEntry(2) "cn=Rachel Chen,ou=Finance,dc=corp,dc=local"',
+                        payloadBytes: [0x30, 0x36, 0x02, 0x01, 0x02, 0x64, ...asciiToBytes('cn=Rachel Chen,ou=Finance,dc=corp,dc=local')],
+                        appLayer: { label: 'Lightweight Directory Access Protocol — searchResEntry (4)', fields: [{ text: 'objectName: cn=Rachel Chen,ou=Finance,dc=corp,dc=local', offset: [6, 47] }] },
+                        meta: { protoLower: 'ldap' }
+                    })
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // SCENARIO 07: UDP TELEMETRY & DNS TUNNELING EXFILTRATION
+            // ---------------------------------------------------------------------
+            {
+                id: 'scen-07',
+                shortName: '07. UDP & DNS Tunnel',
+                ticket: 'INC-2026-07 • UDP & DNS / Port 53',
+                severity: 'CRITICAL',
+                sevClass: 'sev-crit',
+                fileName: 'udp_telemetry_and_dns_exfil.pcapng',
+                title: 'High-Throughput UDP Telemetry & DNS Exfiltration',
+                topology: 'Host:      10.40.12.77 (DB-ANALYTICS-03)\nTelemetry: 10.40.99.5:9000 (UDP Collector)\nResolver:  8.8.8.8:53 (External DNS)',
+                story: 'Host 10.40.12.77 streams legitimate UDP application metrics to an internal collector on port 9000, while malware simultaneously exfiltrates sensitive customer records encoded as hex subdomains inside DNS TXT queries to an external domain.',
+                objectives: [
+                    'Filter for DNS packets using: dns',
+                    'Identify the base domain receiving the long hex-encoded DNS TXT exfiltration queries.',
+                    'Filter for UDP port 9000 (udp.port == 9000) to confirm the legitimate internal telemetry destination IP.'
+                ],
+                quickChips: ['dns', 'udp', 'udp.port == 9000', 'dns.qry.name contains "exfil"'],
+                questions: [
+                    { id: 'q1', label: 'Suspicious DNS Exfiltration Base Domain:', placeholder: 'e.g., bad-domain.net', answer: 'exfil-dns.net' },
+                    { id: 'q2', label: 'DNS Record Type Used for Tunneling:', placeholder: 'e.g., A, MX, TXT', answer: 'TXT' },
+                    { id: 'q3', label: 'Internal UDP Telemetry Destination Port:', placeholder: '4-digit port', answer: '9000' }
+                ],
+                hint: 'Look at Packet #3 and Packet #4 in the DNS layer: the subdomain contains hex-encoded ASCII data preceding .exfil-dns.net.',
+                debrief: 'Because firewalls almost always permit outbound UDP port 53, attackers tunnel data inside high-entropy DNS subdomains and TXT responses. Block direct outbound UDP/53 from workstations to the internet and force all DNS through internal resolvers with threat intelligence filtering.',
+                packets: [
+                    buildIpPacket({
+                        no: 1, time: 0.0000, delta: 0.0000, l4: 'UDP', proto: 'UDP',
+                        srcIp: '10.40.12.77', dstIp: '10.40.99.5', srcPort: 51400, dstPort: 9000,
+                        rowClass: 'pkt-row-udp', streamId: 0, dir: 'c2s',
+                        info: '51400 → 9000 Len=48 (Metric: cpu_load=0.42;mem_free=18402MB)',
+                        payloadText: 'METRIC|host=DB-ANALYTICS-03|cpu=0.42|mem=18402MB',
+                        streamText: 'METRIC|host=DB-ANALYTICS-03|cpu=0.42|mem=18402MB\n',
+                        appLayer: { label: 'Data (48 bytes) — Internal UDP Telemetry', fields: [{ text: 'Telemetry Payload: METRIC|host=DB-ANALYTICS-03|cpu=0.42|mem=18402MB', offset: [0, 47] }] }
+                    }),
+                    buildIpPacket({
+                        no: 2, time: 0.0500, delta: 0.0500, l4: 'UDP', proto: 'DNS',
+                        srcIp: '10.40.12.77', dstIp: '8.8.8.8', srcPort: 58911, dstPort: 53,
+                        rowClass: 'pkt-row-udp', streamId: 1, dir: 'c2s',
+                        info: 'Standard query 0x2201 A api.internal-ntp.org',
+                        payloadText: '\x22\x01\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00api.internal-ntp.org',
+                        appLayer: { label: 'Domain Name System (query)', fields: [{ text: 'Queries: api.internal-ntp.org: type A, class IN', offset: [12, 31] }] },
+                        meta: { dnsQry: 'api.internal-ntp.org' }
+                    }),
+                    buildIpPacket({
+                        no: 3, time: 0.1120, delta: 0.0620, l4: 'UDP', proto: 'DNS',
+                        srcIp: '10.40.12.77', dstIp: '8.8.8.8', srcPort: 59001, dstPort: 53,
+                        rowClass: 'pkt-row-err', streamId: 2, dir: 'c2s',
+                        info: 'Standard query 0x99a1 TXT 4a6f686e5f53534e5f393932.exfil-dns.net',
+                        payloadText: '\x99\xa1\x01\x00\x00\x01\x00\x00\x00\x00\x00\x004a6f686e5f53534e5f393932.exfil-dns.net',
+                        streamText: 'DNS TXT Exfil Query: 4a6f686e5f53534e5f393932.exfil-dns.net (Hex decodes to: John_SSN_992)\n',
+                        appLayer: {
+                            label: 'Domain Name System (query) — Suspected DNS Tunneling',
+                            fields: [
+                                { text: 'Queries: 4a6f686e5f53534e5f393932.exfil-dns.net: type TXT, class IN', offset: [12, 49], expert: true },
+                                { text: '[Decoded Hex Subdomain: "John_SSN_992"]', offset: [12, 35], expert: true }
+                            ]
+                        },
+                        meta: { dnsQry: '4a6f686e5f53534e5f393932.exfil-dns.net' }
+                    }),
+                    buildIpPacket({
+                        no: 4, time: 0.1450, delta: 0.0330, l4: 'UDP', proto: 'DNS',
+                        srcIp: '8.8.8.8', dstIp: '10.40.12.77', srcPort: 53, dstPort: 59001,
+                        rowClass: 'pkt-row-udp', streamId: 2, dir: 's2c',
+                        info: 'Standard query response 0x99a1 TXT "ACK_CHUNK_01"',
+                        payloadText: '\x99\xa1\x81\x80\x00\x01\x00\x01\x00\x00\x00\x00TXT:ACK_CHUNK_01',
+                        streamText: 'DNS TXT C2 Response: ACK_CHUNK_01\n',
+                        appLayer: { label: 'Domain Name System (response)', fields: [{ text: 'Answers: exfil-dns.net: type TXT, txt "ACK_CHUNK_01"', offset: [12, 27] }] },
+                        meta: { dnsQry: 'exfil-dns.net' }
+                    }),
+                    buildIpPacket({
+                        no: 5, time: 0.2000, delta: 0.0550, l4: 'UDP', proto: 'UDP',
+                        srcIp: '10.40.12.77', dstIp: '10.40.99.5', srcPort: 51400, dstPort: 9000,
+                        rowClass: 'pkt-row-udp', streamId: 0, dir: 'c2s',
+                        info: '51400 → 9000 Len=49 (Metric: disk_iops=1240;net_tx=88Mbps)',
+                        payloadText: 'METRIC|host=DB-ANALYTICS-03|iops=1240|tx=88Mbps',
+                        streamText: 'METRIC|host=DB-ANALYTICS-03|iops=1240|tx=88Mbps\n',
+                        appLayer: { label: 'Data (49 bytes) — Internal UDP Telemetry', fields: [{ text: 'Telemetry Payload: METRIC|host=DB-ANALYTICS-03|iops=1240|tx=88Mbps', offset: [0, 48] }] }
+                    })
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // SCENARIO 08: TELNET CLEARTEXT ADMIN SESSION & STREAM RECONSTRUCTION
+            // ---------------------------------------------------------------------
+            {
+                id: 'scen-08',
+                shortName: '08. Telnet Stream',
+                ticket: 'INC-2026-08 • Telnet / TCP 23',
+                severity: 'HIGH',
+                sevClass: 'sev-high',
+                fileName: 'oob_switch_telnet_admin.pcapng',
+                title: 'Legacy Telnet Switch Login & Stream Reconstruction',
+                topology: 'Admin PC:    192.168.254.100\nCore Switch: 192.168.254.2 (TCP Port 23)',
+                story: 'During a network audit of the out-of-band management VLAN, engineers discovered an administrator logging into a core distribution switch over legacy Telnet (port 23). Telnet sends keystrokes across multiple packets without any encryption.',
+                objectives: [
+                    'Filter for Telnet traffic using: telnet',
+                    'Click "Follow Stream" on any Telnet packet to reconstruct the full terminal login and command sequence.',
+                    'Extract the admin username, login password, and the configuration command executed.'
+                ],
+                quickChips: ['telnet', 'tcp.port == 23', 'ip.addr == 192.168.254.2'],
+                questions: [
+                    { id: 'q1', label: 'Telnet Login Username:', placeholder: 'Username entered at login prompt', answer: 'netadmin' },
+                    { id: 'q2', label: 'Telnet Cleartext Password:', placeholder: 'Password entered at prompt', answer: 'CiscoSwitch2026' },
+                    { id: 'q3', label: 'Privilege Command Executed:', placeholder: 'Command run after login', answer: 'show running-config' }
+                ],
+                hint: 'Select Packet #1 and click the "Follow Stream" button in the toolbar to view the stitched ASCII terminal session.',
+                debrief: 'Telnet transmits every keystroke and password in cleartext over TCP port 23. Always disable Telnet ("transport input ssh" on Cisco IOS) and enforce SSHv2 with strong key exchange algorithms.',
+                packets: [
+                    buildIpPacket({
+                        no: 1, time: 0.0000, delta: 0.0000, l4: 'TCP', proto: 'TELNET',
+                        srcIp: '192.168.254.2', dstIp: '192.168.254.100', srcPort: 23, dstPort: 50111,
+                        seq: 1, ack: 1, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-http', streamId: 0, dir: 's2c',
+                        info: 'Telnet Data: User Access Verification\\r\\nUsername: ',
+                        payloadText: 'User Access Verification\r\nUsername: ',
+                        appLayer: { label: 'Telnet', fields: [{ text: 'Data: User Access Verification\\r\\nUsername: ', offset: [0, 35] }] }
+                    }),
+                    buildIpPacket({
+                        no: 2, time: 0.8200, delta: 0.8200, l4: 'TCP', proto: 'TELNET',
+                        srcIp: '192.168.254.100', dstIp: '192.168.254.2', srcPort: 50111, dstPort: 23,
+                        seq: 1, ack: 37, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-http', streamId: 0, dir: 'c2s',
+                        info: 'Telnet Data: netadmin\\r\\n',
+                        payloadText: 'netadmin\r\n',
+                        appLayer: { label: 'Telnet', fields: [{ text: 'Data: netadmin\\r\\n', offset: [0, 9], expert: true }] }
+                    }),
+                    buildIpPacket({
+                        no: 3, time: 0.8250, delta: 0.0050, l4: 'TCP', proto: 'TELNET',
+                        srcIp: '192.168.254.2', dstIp: '192.168.254.100', srcPort: 23, dstPort: 50111,
+                        seq: 37, ack: 11, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-http', streamId: 0, dir: 's2c',
+                        info: 'Telnet Data: Password: ',
+                        payloadText: 'Password: ',
+                        appLayer: { label: 'Telnet', fields: [{ text: 'Data: Password: ', offset: [0, 9] }] }
+                    }),
+                    buildIpPacket({
+                        no: 4, time: 1.9400, delta: 1.1150, l4: 'TCP', proto: 'TELNET',
+                        srcIp: '192.168.254.100', dstIp: '192.168.254.2', srcPort: 50111, dstPort: 23,
+                        seq: 11, ack: 47, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-err', streamId: 0, dir: 'c2s',
+                        info: 'Telnet Data: CiscoSwitch2026\\r\\n',
+                        payloadText: 'CiscoSwitch2026\r\n',
+                        appLayer: { label: 'Telnet', fields: [{ text: 'Data: CiscoSwitch2026\\r\\n', offset: [0, 16], expert: true }] }
+                    }),
+                    buildIpPacket({
+                        no: 5, time: 1.9600, delta: 0.0200, l4: 'TCP', proto: 'TELNET',
+                        srcIp: '192.168.254.2', dstIp: '192.168.254.100', srcPort: 23, dstPort: 50111,
+                        seq: 47, ack: 28, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-http', streamId: 0, dir: 's2c',
+                        info: 'Telnet Data: CORE-SW01# ',
+                        payloadText: '\r\nCORE-SW01# ',
+                        appLayer: { label: 'Telnet', fields: [{ text: 'Data: \\r\\nCORE-SW01# ', offset: [0, 12] }] }
+                    }),
+                    buildIpPacket({
+                        no: 6, time: 2.6100, delta: 0.6500, l4: 'TCP', proto: 'TELNET',
+                        srcIp: '192.168.254.100', dstIp: '192.168.254.2', srcPort: 50111, dstPort: 23,
+                        seq: 28, ack: 60, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-http', streamId: 0, dir: 'c2s',
+                        info: 'Telnet Data: show running-config\\r\\n',
+                        payloadText: 'show running-config\r\n',
+                        appLayer: { label: 'Telnet', fields: [{ text: 'Data: show running-config\\r\\n', offset: [0, 20], expert: true }] }
+                    })
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // SCENARIO 09: ARP SPOOFING & GATEWAY MITM HIJACK
+            // ---------------------------------------------------------------------
+            {
+                id: 'scen-09',
+                shortName: '09. ARP Spoofing',
+                ticket: 'INC-2026-09 • ARP / Layer 2',
+                severity: 'CRITICAL',
+                sevClass: 'sev-crit',
+                fileName: 'vlan10_arp_spoof_mitm.pcapng',
+                title: 'ARP Cache Poisoning & Default Gateway Hijack',
+                topology: 'Subnet:   192.168.1.0/24\nGateway:  192.168.1.1 (Real MAC: 00:1a:2b:3c:4d:01)\nVictim:   192.168.1.25\nAttacker: 192.168.1.66 (Rogue MAC: de:ad:be:ef:13:37)',
+                story: 'Users on the corporate Wi-Fi subnet reported sudden TLS certificate warnings and sluggish internet access. A Layer 2 packet capture reveals unsolicited ARP replies poisoning local ARP caches by claiming ownership of the default gateway IP (192.168.1.1).',
+                objectives: [
+                    'Filter for ARP packets using: arp',
+                    'Compare Packet #2 (legitimate gateway reply) with Packets #3–#5 (unsolicited Gratuitous ARP replies).',
+                    'Identify the legitimate gateway MAC address and the attacker\'s rogue MAC address.'
+                ],
+                quickChips: ['arp', 'ip.addr == 192.168.1.1'],
+                questions: [
+                    { id: 'q1', label: 'Legitimate Gateway MAC (192.168.1.1):', placeholder: 'xx:xx:xx:xx:xx:xx', answer: '00:1a:2b:3c:4d:01' },
+                    { id: 'q2', label: 'Attacker Rogue MAC Spoofing Gateway:', placeholder: 'xx:xx:xx:xx:xx:xx', answer: 'de:ad:be:ef:13:37' },
+                    { id: 'q3', label: 'Spoofed Target IP Address:', placeholder: 'IP being impersonated', answer: '192.168.1.1' }
+                ],
+                hint: 'Inspect the Sender MAC address in Packet #2 vs. the black/red flagged Gratuitous ARP packets (#3, #4, #5).',
+                debrief: 'ARP lacks authentication; hosts blindly overwrite their ARP cache with the latest ARP reply received. Defend enterprise switches by enabling Dynamic ARP Inspection (DAI) alongside DHCP Snooping so ports can only emit ARP replies matching their DHCP-assigned IP/MAC binding.',
+                packets: [
+                    buildArpPacket({
+                        no: 1, time: 0.0000, delta: 0.0000, opcode: 1,
+                        srcMac: 'a4:83:e7:22:11:00', dstMac: 'ff:ff:ff:ff:ff:ff',
+                        senderMac: 'a4:83:e7:22:11:00', senderIp: '192.168.1.25',
+                        targetMac: '00:00:00:00:00:00', targetIp: '192.168.1.1',
+                        srcLabel: '192.168.1.25', dstLabel: 'Broadcast',
+                        info: 'Who has 192.168.1.1? Tell 192.168.1.25'
+                    }),
+                    buildArpPacket({
+                        no: 2, time: 0.0011, delta: 0.0011, opcode: 2,
+                        srcMac: '00:1a:2b:3c:4d:01', dstMac: 'a4:83:e7:22:11:00',
+                        senderMac: '00:1a:2b:3c:4d:01', senderIp: '192.168.1.1',
+                        targetMac: 'a4:83:e7:22:11:00', targetIp: '192.168.1.25',
+                        srcLabel: '00:1a:2b:3c:4d:01', dstLabel: '192.168.1.25',
+                        info: '192.168.1.1 is at 00:1a:2b:3c:4d:01'
+                    }),
+                    buildArpPacket({
+                        no: 3, time: 0.4100, delta: 0.4089, opcode: 2,
+                        srcMac: 'de:ad:be:ef:13:37', dstMac: 'a4:83:e7:22:11:00',
+                        senderMac: 'de:ad:be:ef:13:37', senderIp: '192.168.1.1',
+                        targetMac: 'a4:83:e7:22:11:00', targetIp: '192.168.1.25',
+                        srcLabel: 'de:ad:be:ef:13:37', dstLabel: '192.168.1.25',
+                        rowClass: 'pkt-row-err',
+                        expert: '[Duplicate IP address detected for 192.168.1.1 (00:1a:2b:3c:4d:01 and de:ad:be:ef:13:37)]',
+                        info: '192.168.1.1 is at de:ad:be:ef:13:37 (duplicate use of 192.168.1.1 detected!)'
+                    }),
+                    buildArpPacket({
+                        no: 4, time: 0.9100, delta: 0.5000, opcode: 2,
+                        srcMac: 'de:ad:be:ef:13:37', dstMac: 'ff:ff:ff:ff:ff:ff',
+                        senderMac: 'de:ad:be:ef:13:37', senderIp: '192.168.1.1',
+                        targetMac: 'ff:ff:ff:ff:ff:ff', targetIp: '192.168.1.1',
+                        srcLabel: 'de:ad:be:ef:13:37', dstLabel: 'Broadcast',
+                        rowClass: 'pkt-row-err',
+                        expert: '[Gratuitous ARP / Duplicate IP address detected for 192.168.1.1]',
+                        info: 'Gratuitous ARP for 192.168.1.1 (Reply) — 192.168.1.1 is at de:ad:be:ef:13:37'
+                    }),
+                    buildArpPacket({
+                        no: 5, time: 1.4100, delta: 0.5000, opcode: 2,
+                        srcMac: 'de:ad:be:ef:13:37', dstMac: 'a4:83:e7:22:11:00',
+                        senderMac: 'de:ad:be:ef:13:37', senderIp: '192.168.1.1',
+                        targetMac: 'a4:83:e7:22:11:00', targetIp: '192.168.1.25',
+                        srcLabel: 'de:ad:be:ef:13:37', dstLabel: '192.168.1.25',
+                        rowClass: 'pkt-row-err',
+                        expert: '[Duplicate IP address detected for 192.168.1.1]',
+                        info: '192.168.1.1 is at de:ad:be:ef:13:37 (duplicate use of 192.168.1.1 detected!)'
+                    })
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // SCENARIO 10: TCP PERFORMANCE — ZERO WINDOW & FAST RETRANSMISSION
+            // ---------------------------------------------------------------------
+            {
+                id: 'scen-10',
+                shortName: '10. TCP Performance',
+                ticket: 'INC-2026-10 • TCP / HTTP Performance',
+                severity: 'MEDIUM',
+                sevClass: 'sev-med',
+                fileName: 'erp_slow_download_tcp.pcapng',
+                title: 'TCP ZeroWindow Stall & Fast Retransmission Triage',
+                topology: 'Client: 10.50.1.20 (Finance Laptop)\nServer: 10.50.2.80 (ERP Report Server :80)',
+                story: 'The ERP team escalated a ticket blaming the network for slow PDF downloads. Inspecting the TCP stream reveals two distinct phenomena: first, the client\'s receive buffer fills up (Win=0), halting the server; later, a dropped packet triggers three Duplicate ACKs and a Fast Retransmission.',
+                objectives: [
+                    'Filter for TCP expert analysis flags using: tcp.analysis.flags',
+                    'Identify which host advertised Win=0 ([TCP ZeroWindow]) in Packet #3.',
+                    'Identify which missing Sequence Number triggered the 3 Duplicate ACKs and Fast Retransmission in Packet #8.'
+                ],
+                quickChips: ['tcp.analysis.flags', 'http', 'tcp.port == 80'],
+                questions: [
+                    { id: 'q1', label: 'IP Address Advertising [TCP ZeroWindow]:', placeholder: 'Client or Server IP', answer: '10.50.1.20' },
+                    { id: 'q2', label: 'Missing Sequence Number Re-sent in Packet #8:', placeholder: 'e.g., 2921', answer: '2921' },
+                    { id: 'q3', label: 'Number of Dup ACKs Before Fast Retransmission:', placeholder: 'e.g., 3', answer: '3' }
+                ],
+                hint: 'Click Packet #3 to see which IP sent Win=0, then look at Packet #5–#8 to see the missing Seq=2921.',
+                debrief: '[TCP ZeroWindow] proves the network delivered data faster than the receiving application could read it from its socket buffer (an endpoint CPU/disk bottleneck, not a network fault). Meanwhile, 3 Dup ACKs + Fast Retransmission demonstrates TCP recovering from a single dropped segment without waiting for a full RTO timeout.',
+                packets: [
+                    buildIpPacket({
+                        no: 1, time: 0.0000, delta: 0.0000, l4: 'TCP', proto: 'HTTP',
+                        srcIp: '10.50.1.20', dstIp: '10.50.2.80', srcPort: 52100, dstPort: 80,
+                        seq: 1, ack: 1, flags: 0x18, flagStr: 'PSH, ACK', rowClass: 'pkt-row-http', streamId: 0, dir: 'c2s',
+                        info: 'GET /reports/q4_ledger.pdf HTTP/1.1',
+                        payloadText: 'GET /reports/q4_ledger.pdf HTTP/1.1\r\nHost: erp.corp.local\r\n\r\n',
+                        appLayer: { label: 'Hypertext Transfer Protocol', fields: [{ text: 'GET /reports/q4_ledger.pdf HTTP/1.1', offset: [0, 34] }] },
+                        meta: { httpMethod: 'GET' }
+                    }),
+                    buildIpPacket({
+                        no: 2, time: 0.0040, delta: 0.0040, l4: 'TCP', proto: 'TCP',
+                        srcIp: '10.50.2.80', dstIp: '10.50.1.20', srcPort: 80, dstPort: 52100,
+                        seq: 1, ack: 59, flags: 0x10, flagStr: 'ACK', rowClass: 'pkt-row-tcp', streamId: 0, dir: 's2c',
+                        info: '80 → 52100 [ACK] Seq=1 Ack=59 Win=65535 Len=1460 [TCP segment of a reassembled PDU]',
+                        payloadBytes: [0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]
+                    }),
+                    buildIpPacket({
+                        no: 3, time: 0.0052, delta: 0.0012, l4: 'TCP', proto: 'TCP',
+                        srcIp: '10.50.1.20', dstIp: '10.50.2.80', srcPort: 52100, dstPort: 80,
+                        seq: 59, ack: 1461, flags: 0x10, flagStr: 'ACK', win: 0, rowClass: 'pkt-row-err', streamId: 0, dir: 'c2s',
+                        tcpExpert: '[TCP ZeroWindow] Receiver buffer is full (Win=0); sender must pause.',
+                        info: '[TCP ZeroWindow] 52100 → 80 [ACK] Seq=59 Ack=1461 Win=0 Len=0',
+                        meta: { tcpAnalysis: true }
+                    }),
+                    buildIpPacket({
+                        no: 4, time: 0.8500, delta: 0.8448, l4: 'TCP', proto: 'TCP',
+                        srcIp: '10.50.1.20', dstIp: '10.50.2.80', srcPort: 52100, dstPort: 80,
+                        seq: 59, ack: 1461, flags: 0x10, flagStr: 'ACK', win: 32768, rowClass: 'pkt-row-tcp', streamId: 0, dir: 'c2s',
+                        tcpExpert: '[TCP Window Update] Application drained buffer; transfer resumes.',
+                        info: '[TCP Window Update] 52100 → 80 [ACK] Seq=59 Ack=1461 Win=32768 Len=0',
+                        meta: { tcpAnalysis: true }
+                    }),
+                    buildIpPacket({
+                        no: 5, time: 0.8550, delta: 0.0050, l4: 'TCP', proto: 'TCP',
+                        srcIp: '10.50.1.20', dstIp: '10.50.2.80', srcPort: 52100, dstPort: 80,
+                        seq: 59, ack: 2921, flags: 0x10, flagStr: 'ACK', win: 32768, rowClass: 'pkt-row-err', streamId: 0, dir: 'c2s',
+                        tcpExpert: '[TCP Dup ACK 4#1] Out-of-order segment received; still missing Seq=2921.',
+                        info: '[TCP Dup ACK 4#1] 52100 → 80 [ACK] Seq=59 Ack=2921 Win=32768 Len=0',
+                        meta: { tcpAnalysis: true }
+                    }),
+                    buildIpPacket({
+                        no: 6, time: 0.8554, delta: 0.0004, l4: 'TCP', proto: 'TCP',
+                        srcIp: '10.50.1.20', dstIp: '10.50.2.80', srcPort: 52100, dstPort: 80,
+                        seq: 59, ack: 2921, flags: 0x10, flagStr: 'ACK', win: 32768, rowClass: 'pkt-row-err', streamId: 0, dir: 'c2s',
+                        tcpExpert: '[TCP Dup ACK 4#2] Still missing Seq=2921.',
+                        info: '[TCP Dup ACK 4#2] 52100 → 80 [ACK] Seq=59 Ack=2921 Win=32768 Len=0',
+                        meta: { tcpAnalysis: true }
+                    }),
+                    buildIpPacket({
+                        no: 7, time: 0.8558, delta: 0.0004, l4: 'TCP', proto: 'TCP',
+                        srcIp: '10.50.1.20', dstIp: '10.50.2.80', srcPort: 52100, dstPort: 80,
+                        seq: 59, ack: 2921, flags: 0x10, flagStr: 'ACK', win: 32768, rowClass: 'pkt-row-err', streamId: 0, dir: 'c2s',
+                        tcpExpert: '[TCP Dup ACK 4#3] 3rd Dup ACK triggers Fast Retransmission!',
+                        info: '[TCP Dup ACK 4#3] 52100 → 80 [ACK] Seq=59 Ack=2921 Win=32768 Len=0',
+                        meta: { tcpAnalysis: true }
+                    }),
+                    buildIpPacket({
+                        no: 8, time: 0.8571, delta: 0.0013, l4: 'TCP', proto: 'TCP',
+                        srcIp: '10.50.2.80', dstIp: '10.50.1.20', srcPort: 80, dstPort: 52100,
+                        seq: 2921, ack: 59, flags: 0x18, flagStr: 'PSH, ACK', win: 65535, rowClass: 'pkt-row-err', streamId: 0, dir: 's2c',
+                        tcpExpert: '[TCP Fast Retransmission] Re-sending missing Seq=2921 after 3 Dup ACKs.',
+                        info: '[TCP Fast Retransmission] 80 → 52100 [PSH, ACK] Seq=2921 Ack=59 Win=65535 Len=1460',
+                        payloadBytes: [0x25, 0x45, 0x4f, 0x46, 0x0d, 0x0a],
+                        meta: { tcpAnalysis: true }
+                    })
+                ]
+            }
+        ];
+
+        /* =========================================================================
+           APPLICATION STATE & PERSISTENCE
+           ========================================================================= */
+        let currentScenarioIdx = 0;
+        let selectedPacketNo = 1;
+        let activeFilterStr = '';
+        let timeDisplayMode = 'rel'; // 'rel' | 'delta' | 'tod'
+        let solvedIds = JSON.parse(localStorage.getItem('ws_lab_10_solved') || '[]');
+
+        /* =========================================================================
+           DISPLAY FILTER PARSER ENGINE
+           Supports: protocol names, ==, eq, !=, ne, contains, &&/and, ||/or, !(...)
+           ========================================================================= */
+        function evaluateFilterClause(pkt, clause) {
+            let c = clause.trim();
+            if (!c) return true;
+
+            // Handle negation: !(expr)
+            if (c.startsWith('!(') && c.endsWith(')')) {
+                return !evaluateFilterClause(pkt, c.slice(2, -1));
+            }
+            if (c.startsWith('!')) {
+                return !evaluateFilterClause(pkt, c.slice(1));
+            }
+
+            const m = pkt.meta;
+            const lower = c.toLowerCase();
+
+            // Bare protocol keywords
+            const bareProtos = ['http', 'sip', 'rtp', 'tls', 'tlsv1.3', 'kerberos', 'krb5', 'smb2', 'ntlmssp', 'ldap', 'dns', 'udp', 'tcp', 'telnet', 'arp'];
+            if (bareProtos.includes(lower)) {
+                if (lower === 'tcp') return m.l4 === 'TCP';
+                if (lower === 'udp') return m.l4 === 'UDP';
+                if (lower === 'tls' || lower === 'tlsv1.3') return m.protoLower === 'tlsv1.3' || m.protoLower === 'tls';
+                if (lower === 'kerberos' || lower === 'krb5') return m.protoLower === 'kerberos' || m.protoLower === 'krb5';
+                if (lower === 'smb2') return m.protoLower === 'smb2' || m.protoLower === 'ntlmssp';
+                return m.protoLower === lower;
+            }
+
+            // Special flags
+            if (lower === 'tcp.analysis.flags') {
+                return Boolean(m.tcpAnalysis) || pkt.info.includes('[TCP ');
+            }
+            if (lower === 'arp.duplicate-address-detected') {
+                return Boolean(m.dupIp);
+            }
+
+            // Operator matching: ==, eq, !=, ne, contains
+            const opMatch = c.match(/^([a-zA-Z0-9_.-]+)\s*(==|eq|!=|ne|contains)\s*(.+)$/i);
+            if (!opMatch) {
+                throw new Error('Syntax error');
+            }
+
+            const field = opMatch[1].toLowerCase();
+            const op = opMatch[2].toLowerCase();
+            let val = opMatch[3].trim().replace(/^["']|["']$/g, '');
+            const valLower = val.toLowerCase();
+
+            const compare = (actual) => {
+                if (actual === undefined || actual === null) return false;
+                const actStr = String(actual).toLowerCase();
+                if (op === '==' || op === 'eq') return actStr === valLower;
+                if (op === '!=' || op === 'ne') return actStr !== valLower;
+                if (op === 'contains') return actStr.includes(valLower);
+                return false;
+            };
+
+            switch (field) {
+                case 'ip.src':
+                    return compare(m.ipSrc);
+                case 'ip.dst':
+                    return compare(m.ipDst);
+                case 'ip.addr':
+                    if (op === '==' || op === 'eq') return m.ipSrc === val || m.ipDst === val;
+                    if (op === '!=' || op === 'ne') return m.ipSrc !== val || m.ipDst !== val; // Authentic Wireshark trap!
+                    return compare(m.ipSrc) || compare(m.ipDst);
+                case 'tcp.port':
+                    if (m.l4 !== 'TCP') return false;
+                    return compare(m.srcPort) || compare(m.dstPort);
+                case 'tcp.srcport':
+                    return m.l4 === 'TCP' && compare(m.srcPort);
+                case 'tcp.dstport':
+                    return m.l4 === 'TCP' && compare(m.dstPort);
+                case 'udp.port':
+                    if (m.l4 !== 'UDP') return false;
+                    return compare(m.srcPort) || compare(m.dstPort);
+                case 'http.request.method':
+                    return compare(m.httpMethod);
+                case 'tls.handshake.type':
+                    return compare(m.tlsHandshakeType);
+                case 'dns.qry.name':
+                    return compare(m.dnsQry);
+                case 'kerberos.msg_type':
+                    return compare(m.krbMsgType);
+                case 'smb2.cmd':
+                    return compare(m.smbCmd);
+                case 'sip.method':
+                    return compare(m.sipMethod);
+                default:
+                    throw new Error(`Unknown field: ${field}`);
+            }
+        }
+
+        function filterPackets(packets, filterStr) {
+            const raw = filterStr.trim();
+            if (!raw) return { valid: true, list: packets };
+
+            try {
+                // Split top-level OR (|| / or)
+                const orGroups = raw.split(/\s*(?:\|\||\bor\b)\s*/i);
+                const matched = packets.filter(pkt => {
+                    return orGroups.some(orPart => {
+                        const andParts = orPart.split(/\s*(?:&&|\band\b)\s*/i);
+                        return andParts.every(clause => evaluateFilterClause(pkt, clause));
+                    });
+                });
+                return { valid: true, list: matched };
+            } catch (err) {
+                return { valid: false, list: packets };
+            }
+        }
+
+        /* =========================================================================
+           UI RENDERING FUNCTIONS
+           ========================================================================= */
+        function renderNavigation() {
+            const dropdown = document.getElementById('scenario-dropdown');
+            const strip = document.getElementById('scenario-strip');
+
+            dropdown.innerHTML = SCENARIOS.map((s, idx) => {
+                const isSolved = solvedIds.includes(s.id);
+                return `<option value="${idx}" ${idx === currentScenarioIdx ? 'selected' : ''}>${isSolved ? '✓ ' : ''}${s.shortName} — ${s.title}</option>`;
+            }).join('');
+
+            strip.innerHTML = SCENARIOS.map((s, idx) => {
+                const isSolved = solvedIds.includes(s.id);
+                const isActive = idx === currentScenarioIdx;
+                return `
+                    <button type="button" class="scen-tab ${isActive ? 'active' : ''} ${isSolved ? 'solved' : ''}" onclick="loadScenario(${idx})">
+                        <span class="dot"></span>
+                        <span>${s.shortName}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const pct = Math.round((solvedIds.length / SCENARIOS.length) * 100);
+            document.getElementById('progress-label').textContent = `${solvedIds.length} / ${SCENARIOS.length} Solved`;
+            document.getElementById('progress-fill').style.width = `${pct}%`;
+        }
+
+        function loadScenario(idx) {
+            currentScenarioIdx = idx;
+            const scen = SCENARIOS[idx];
+            selectedPacketNo = scen.packets[0].no;
+            activeFilterStr = '';
+
+            const filterInput = document.getElementById('ws-filter-input');
+            filterInput.value = '';
+            filterInput.classList.remove('valid', 'invalid');
+
+            // Case File Panel
+            document.getElementById('case-ticket-id').textContent = scen.ticket;
+            const sevEl = document.getElementById('case-severity');
+            sevEl.textContent = scen.severity;
+            sevEl.className = `severity-badge ${scen.sevClass}`;
+
+            document.getElementById('case-title').textContent = scen.title;
+            document.getElementById('case-topology').textContent = scen.topology;
+            document.getElementById('case-story').textContent = scen.story;
+
+            document.getElementById('case-objectives').innerHTML = scen.objectives
+                .map(obj => `<li>${obj}</li>`)
+                .join('');
+
+            // Quick Filter Chips
+            document.getElementById('ws-quick-chips').innerHTML =
+                `<span class="filter-label" style="font-size:0.68rem;">Quick Filters:</span>` +
+                scen.quickChips.map(chip =>
+                    `<button type="button" class="chip" onclick="applyQuickChip('${chip.replace(/"/g, '&quot;')}')">${chip}</button>`
+                ).join('');
+
+            // Verification Fields
+            const fieldsContainer = document.getElementById('verify-fields-container');
+            fieldsContainer.innerHTML = scen.questions.map(q => `
+                <div class="field-group">
+                    <label for="ans-${q.id}">${q.label}</label>
+                    <input type="text" id="ans-${q.id}" placeholder="${q.placeholder}" autocomplete="off" spellcheck="false" required>
+                </div>
+            `).join('');
+
+            const fb = document.getElementById('verify-feedback');
+            fb.className = 'verify-feedback';
+            fb.textContent = '';
+
+            const debrief = document.getElementById('debrief-box');
+            document.getElementById('debrief-content').textContent = scen.debrief;
+            if (solvedIds.includes(scen.id)) {
+                debrief.classList.add('unlocked');
+                scen.questions.forEach(q => {
+                    const inp = document.getElementById(`ans-${q.id}`);
+                    if (inp) inp.value = q.answer;
+                });
+            } else {
+                debrief.classList.remove('unlocked');
+            }
+
+            renderNavigation();
+            renderWiresharkPanes();
+        }
+
+        function applyQuickChip(filterExpr) {
+            const input = document.getElementById('ws-filter-input');
+            input.value = filterExpr;
+            applyDisplayFilter();
+        }
+
+        function applyDisplayFilter() {
+            const input = document.getElementById('ws-filter-input');
+            activeFilterStr = input.value;
+            const scen = SCENARIOS[currentScenarioIdx];
+            const res = filterPackets(scen.packets, activeFilterStr);
+
+            input.classList.remove('valid', 'invalid');
+            if (activeFilterStr.trim() !== '') {
+                input.classList.add(res.valid ? 'valid' : 'invalid');
+            }
+
+            if (res.valid && res.list.length > 0 && !res.list.some(p => p.no === selectedPacketNo)) {
+                selectedPacketNo = res.list[0].no;
+            }
+
+            renderWiresharkPanes();
+        }
+
+        function renderWiresharkPanes() {
+            const scen = SCENARIOS[currentScenarioIdx];
+            const res = filterPackets(scen.packets, activeFilterStr);
+            const displayedPackets = res.list;
+
+            // Pane 1: Packet List
+            const tbody = document.getElementById('ws-packet-tbody');
+            if (displayedPackets.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No packets match filter: ${activeFilterStr}</td></tr>`;
+            } else {
+                tbody.innerHTML = displayedPackets.map(pkt => {
+                    let timeStr = pkt.time.toFixed(6);
+                    if (timeDisplayMode === 'delta') timeStr = pkt.delta.toFixed(6);
+                    if (timeDisplayMode === 'tod') timeStr = pkt.tod;
+
+                    const isSelected = pkt.no === selectedPacketNo;
+                    return `
+                        <tr class="${pkt.rowClass} ${isSelected ? 'selected' : ''}" onclick="selectPacket(${pkt.no})">
+                            <td>${pkt.no}</td>
+                            <td>${timeStr}</td>
+                            <td>${pkt.src}</td>
+                            <td>${pkt.dst}</td>
+                            <td>${pkt.proto}</td>
+                            <td>${pkt.len}</td>
+                            <td title="${pkt.info.replace(/"/g, '&quot;')}">${pkt.info}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Status Bar
+            const pct = scen.packets.length ? ((displayedPackets.length / scen.packets.length) * 100).toFixed(1) : '0.0';
+            document.getElementById('ws-status-left').textContent = `File: ${scen.fileName} • Packet #${selectedPacketNo} selected`;
+            document.getElementById('ws-status-right').textContent = `Packets: ${scen.packets.length} • Displayed: ${displayedPackets.length} (${pct}%)`;
+
+            const selectedPkt = scen.packets.find(p => p.no === selectedPacketNo) || scen.packets[0];
+            renderPacketDetails(selectedPkt, null);
+            renderPacketBytes(selectedPkt, null);
+        }
+
+        function selectPacket(pktNo) {
+            selectedPacketNo = pktNo;
+            renderWiresharkPanes();
+        }
+
+        function renderPacketDetails(pkt, highlightRange) {
+            const detailsPane = document.getElementById('ws-details-pane');
+            detailsPane.innerHTML = pkt.tree.map((node, nIdx) => `
+                <div class="tree-node" id="tree-node-${nIdx}">
+                    <div class="tree-header" onclick="toggleTreeNode(${nIdx}, ${node.range[0]}, ${node.range[1]}, this)">
+                        <span class="tree-arrow">▼</span>
+                        <span>${node.label}</span>
+                    </div>
+                    <div class="tree-children">
+                        ${node.fields.map(f => `
+                            <div class="tree-field ${f.expert ? 'expert-note' : ''}"
+                                 onclick="highlightByteRange(${f.range[0]}, ${f.range[1]}, this)">
+                                ${f.text}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleTreeNode(nodeIdx, startByte, endByte, headerEl) {
+            const nodeEl = document.getElementById(`tree-node-${nodeIdx}`);
+            nodeEl.classList.toggle('collapsed');
+            clearTreeHighlights();
+            headerEl.classList.add('active-highlight');
+            const scen = SCENARIOS[currentScenarioIdx];
+            const pkt = scen.packets.find(p => p.no === selectedPacketNo) || scen.packets[0];
+            renderPacketBytes(pkt, [startByte, endByte]);
+        }
+
+        function highlightByteRange(startByte, endByte, fieldEl) {
+            clearTreeHighlights();
+            fieldEl.classList.add('active-highlight');
+            const scen = SCENARIOS[currentScenarioIdx];
+            const pkt = scen.packets.find(p => p.no === selectedPacketNo) || scen.packets[0];
+            renderPacketBytes(pkt, [startByte, endByte]);
+        }
+
+        function clearTreeHighlights() {
+            document.querySelectorAll('.tree-header, .tree-field').forEach(el => {
+                el.classList.remove('active-highlight');
+            });
+        }
+
+        function renderPacketBytes(pkt, range) {
+            const bytesPane = document.getElementById('ws-bytes-pane');
+            const bytes = pkt.bytes;
+            const lines = [];
+
+            for (let offset = 0; offset < bytes.length; offset += 16) {
+                const offsetHex = offset.toString(16).padStart(4, '0');
+                const hexCells = [];
+                const asciiCells = [];
+
+                for (let i = 0; i < 16; i++) {
+                    const idx = offset + i;
+                    if (idx < bytes.length) {
+                        const b = bytes[idx];
+                        const hex = b.toString(16).padStart(2, '0');
+                        const ch = (b >= 32 && b <= 126) ? String.fromCharCode(b) : '.';
+                        const safeCh = ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '&' ? '&amp;' : ch;
+                        const isHl = range && idx >= range[0] && idx <= range[1];
+                        hexCells.push(`<span class="hex-byte ${isHl ? 'hl' : ''}">${hex}</span>`);
+                        asciiCells.push(`<span class="ascii-char ${isHl ? 'hl' : ''}">${safeCh}</span>`);
+                    } else {
+                        hexCells.push(`<span class="hex-byte">  </span>`);
+                        asciiCells.push(`<span class="ascii-char"> </span>`);
+                    }
+                    if (i === 7) hexCells.push(' ');
+                }
+
+                lines.push(
+                    `<div class="hex-line">` +
+                    `<span class="hex-offset">${offsetHex}</span>` +
+                    `<span class="hex-bytes-col">${hexCells.join('')}</span>` +
+                    `<span class="hex-ascii-col">${asciiCells.join('')}</span>` +
+                    `</div>`
+                );
+            }
+
+            bytesPane.innerHTML = lines.join('');
+        }
+
+        /* =========================================================================
+           FOLLOW STREAM RECONSTRUCTION MODAL
+           ========================================================================= */
+        function openFollowStream() {
+            const scen = SCENARIOS[currentScenarioIdx];
+            const selectedPkt = scen.packets.find(p => p.no === selectedPacketNo) || scen.packets[0];
+            const streamId = selectedPkt.streamId || 0;
+            const streamPkts = scen.packets.filter(p => (p.streamId || 0) === streamId);
+
+            document.getElementById('stream-modal-title').textContent = `Follow ${selectedPkt.meta.l4} Stream (Stream #${streamId})`;
+            document.getElementById('stream-modal-subtitle').textContent = `${selectedPkt.src}:${selectedPkt.meta.srcPort} ↔ ${selectedPkt.dst}:${selectedPkt.meta.dstPort} (${streamPkts.length} packets)`;
+
+            renderStreamTranscript(streamPkts);
+            document.getElementById('stream-modal').classList.add('open');
+        }
+
+        function renderStreamTranscript(streamPkts) {
+            const fmt = document.getElementById('stream-format-select').value;
+            const container = document.getElementById('stream-transcript-content');
+
+            const blocks = streamPkts
+                .filter(p => p.streamText || p.bytes.length > 54)
+                .map(p => {
+                    const cls = p.dir === 's2c' ? 'stream-s2c' : 'stream-c2s';
+                    if (fmt === 'hex') {
+                        const hexDump = p.bytes.map(b => b.toString(16).padStart(2, '0')).join(' ');
+                        return `<span class="${cls}">[Packet #${p.no} | ${p.src} → ${p.dst}]\n${hexDump}</span>`;
+                    }
+                    const text = p.streamText || `[${p.info}]`;
+                    const escaped = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    return `<span class="${cls}">${escaped}</span>`;
+                });
+
+            container.innerHTML = blocks.length
+                ? blocks.join('')
+                : '<span style="color:var(--text-muted);">No application-layer payload bytes in this control handshake stream. Select a data packet (HTTP, SIP, Telnet, Kerberos, SMB2, LDAP, DNS) and click Follow Stream.</span>';
+        }
+
+        /* =========================================================================
+           EVENT LISTENERS & INITIALIZATION
+           ========================================================================= */
+        document.getElementById('scenario-dropdown').addEventListener('change', (e) => {
+            loadScenario(parseInt(e.target.value, 10));
+        });
+
+        document.getElementById('ws-filter-apply').addEventListener('click', applyDisplayFilter);
+        document.getElementById('ws-filter-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') applyDisplayFilter();
+        });
+        document.getElementById('ws-filter-input').addEventListener('input', () => {
+            const input = document.getElementById('ws-filter-input');
+            const val = input.value.trim();
+            input.classList.remove('valid', 'invalid');
+            if (val) {
+                const res = filterPackets(SCENARIOS[currentScenarioIdx].packets, val);
+                input.classList.add(res.valid ? 'valid' : 'invalid');
+            }
+        });
+
+        document.getElementById('ws-filter-clear').addEventListener('click', () => {
+            const input = document.getElementById('ws-filter-input');
+            input.value = '';
+            input.classList.remove('valid', 'invalid');
+            activeFilterStr = '';
+            renderWiresharkPanes();
+        });
+
+        document.getElementById('ws-time-mode').addEventListener('change', (e) => {
+            timeDisplayMode = e.target.value;
+            renderWiresharkPanes();
+        });
+
+        document.getElementById('ws-follow-stream-btn').addEventListener('click', openFollowStream);
+        document.getElementById('close-stream-modal').addEventListener('click', () => {
+            document.getElementById('stream-modal').classList.remove('open');
+        });
+        document.getElementById('stream-format-select').addEventListener('change', () => {
+            const scen = SCENARIOS[currentScenarioIdx];
+            const selectedPkt = scen.packets.find(p => p.no === selectedPacketNo) || scen.packets[0];
+            const streamPkts = scen.packets.filter(p => (p.streamId || 0) === (selectedPkt.streamId || 0));
+            renderStreamTranscript(streamPkts);
+        });
+
+        document.getElementById('open-cheatsheet-btn').addEventListener('click', () => {
+            document.getElementById('cheatsheet-modal').classList.add('open');
+        });
+        document.getElementById('close-cheatsheet-modal').addEventListener('click', () => {
+            document.getElementById('cheatsheet-modal').classList.remove('open');
+        });
+
+        document.getElementById('hint-btn').addEventListener('click', () => {
+            const scen = SCENARIOS[currentScenarioIdx];
+            const fb = document.getElementById('verify-feedback');
+            fb.className = 'verify-feedback success';
+            fb.textContent = `Analyst Hint: ${scen.hint}`;
+        });
+
+        document.getElementById('verify-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const scen = SCENARIOS[currentScenarioIdx];
+            const fb = document.getElementById('verify-feedback');
+            let allCorrect = true;
+
+            scen.questions.forEach(q => {
+                const userVal = document.getElementById(`ans-${q.id}`).value.trim().toLowerCase();
+                const expected = q.answer.trim().toLowerCase();
+                if (userVal !== expected) {
+                    allCorrect = false;
+                }
+            });
+
+            if (allCorrect) {
+                fb.className = 'verify-feedback success';
+                fb.textContent = '✓ All findings verified! Senior Analyst Debrief unlocked below.';
+                document.getElementById('debrief-box').classList.add('unlocked');
+                if (!solvedIds.includes(scen.id)) {
+                    solvedIds.push(scen.id);
+                    localStorage.setItem('ws_lab_10_solved', JSON.stringify(solvedIds));
+                    renderNavigation();
+                }
+            } else {
+                fb.className = 'verify-feedback error';
+                fb.textContent = '✕ One or more values do not match the packet capture evidence. Check your spelling or click Hint.';
+            }
+        });
+
+        // Keyboard Up/Down arrow navigation in Packet List
+        document.addEventListener('keydown', (e) => {
+            if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                const scen = SCENARIOS[currentScenarioIdx];
+                const res = filterPackets(scen.packets, activeFilterStr);
+                const idx = res.list.findIndex(p => p.no === selectedPacketNo);
+                if (idx !== -1) {
+                    const nextIdx = e.key === 'ArrowDown'
+                        ? Math.min(res.list.length - 1, idx + 1)
+                        : Math.max(0, idx - 1);
+                    selectedPacketNo = res.list[nextIdx].no;
+                    renderWiresharkPanes();
+                    e.preventDefault();
+                }
+            }
+        });
+
+        // Boot Lab
+        loadScenario(0);
+    </script>
+</body>
+</html>

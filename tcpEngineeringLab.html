@@ -1,0 +1,1948 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TCP/IP End-to-End Encapsulation, Transit &amp; Decapsulation Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* =========================================================================
+       DESIGN SYSTEM TOKENS — WARM ARCHIVAL PAPER & TECHNICAL INK
+       ========================================================================= */
+    :root {
+      --bg-paper: #F8F6F1;
+      --bg-card: #FFFFFF;
+      --bg-well: #EFECE5;
+      --bg-hover: #E6E1D6;
+
+      --ink-primary: #1A202C;
+      --ink-secondary: #4A5568;
+      --ink-muted: #64748B;
+
+      --border-hairline: #DCD6C8;
+      --border-strong: #BDB4A2;
+
+      /* Semantic Protocol & Transit Accents */
+      --accent-app: #1F6E43;        /* Forest Green: Application & Socket */
+      --accent-app-soft: #ECFDF5;
+      --accent-app-border: #A7F3D0;
+
+      --accent-tcp: #1D4ED8;        /* Steel Blue: TCP Transport */
+      --accent-tcp-soft: #EFF6FF;
+      --accent-tcp-border: #BFDBFE;
+
+      --accent-ip: #B45309;         /* Burnt Rust / Amber: IPv4 Routing & TTL */
+      --accent-ip-soft: #FFFBEB;
+      --accent-ip-border: #FDE68A;
+
+      --accent-eth: #1F6E43;        /* Forest Green: Ethernet & L2 Switching */
+      --accent-eth-soft: #F0FDF4;
+      --accent-eth-border: #BBF7D0;
+
+      --accent-policy: #9A3412;     /* Rust / Checkpoints: NAT & Firewall */
+      --accent-policy-soft: #FFF7ED;
+      --accent-policy-border: #FED7AA;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+    }
+
+    code, pre, .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    h1, h2, h3, .serif {
+      font-family: 'Newsreader', Georgia, serif;
+      color: var(--ink-primary);
+      letter-spacing: -0.015em;
+    }
+
+    /* =========================================================================
+       STICKY TOP BAR & VIEW MODE SWITCHER
+       ========================================================================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(248, 246, 241, 0.95);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .topbar-inner {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 0.7rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .brand-title {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--ink-primary);
+    }
+
+    .brand-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+    }
+
+    .nav-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .jump-link {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      padding: 0.32rem 0.58rem;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      transition: all 0.14s ease;
+    }
+
+    .jump-link:hover {
+      color: var(--ink-primary);
+      background: var(--bg-well);
+      border-color: var(--border-hairline);
+    }
+
+    .view-switcher {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      overflow: hidden;
+      background: var(--bg-well);
+    }
+
+    .view-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.34rem 0.65rem;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .view-btn.active {
+      background: var(--ink-primary);
+      color: #FFFFFF;
+    }
+
+    /* =========================================================================
+       LAYOUT CONTAINER & SECTION CARDS
+       ========================================================================= */
+    .container {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+
+    .hero-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 1.4rem 1.5rem;
+      margin-bottom: 1.5rem;
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 1.4rem;
+      align-items: center;
+    }
+
+    @media (max-width: 920px) {
+      .hero-banner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hero-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--accent-app);
+      margin-bottom: 0.3rem;
+    }
+
+    .hero-h1 {
+      font-size: clamp(1.65rem, 2.9vw, 2.2rem);
+      font-weight: 700;
+      line-height: 1.16;
+      margin-bottom: 0.5rem;
+    }
+
+    .hero-desc {
+      color: var(--ink-secondary);
+      font-size: 0.92rem;
+    }
+
+    .legend-grid {
+      background: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0.85rem 1rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .swatch.app { background: var(--accent-app); }
+    .swatch.tcp { background: var(--accent-tcp); }
+    .swatch.ip  { background: var(--accent-ip); }
+    .swatch.pol { background: var(--accent-policy); }
+
+    section.lab-section {
+      margin-bottom: 2.25rem;
+      scroll-margin-top: 4.5rem;
+    }
+
+    .section-head {
+      margin-bottom: 0.9rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .section-title {
+      font-size: 1.48rem;
+      font-weight: 700;
+    }
+
+    .section-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 1.2rem;
+    }
+
+    .card-muted {
+      background: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0.95rem;
+    }
+
+    /* =========================================================================
+       PARAMETER CONFIGURATION BAR (EDITABLE MESSAGE, PORTS, IPS & NAT)
+       ========================================================================= */
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .param-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+    }
+
+    .param-field.wide {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 640px) {
+      .param-field.wide {
+        grid-column: span 1;
+      }
+    }
+
+    .param-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+
+    .param-input {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      padding: 0.45rem 0.65rem;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-paper);
+      color: var(--ink-primary);
+      width: 100%;
+    }
+
+    .param-input:focus {
+      outline: none;
+      border-color: var(--accent-tcp);
+      background: #FFFFFF;
+    }
+
+    .params-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .checkbox-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent-policy);
+      background: var(--accent-policy-soft);
+      border: 1px solid var(--accent-policy-border);
+      padding: 0.35rem 0.7rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .checkbox-pill input {
+      accent-color: var(--accent-policy);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       TOPOLOGY & STAGE STEPPER + PLAY CONTROLS
+       ========================================================================= */
+    .topology-svg-wrap {
+      background: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0.65rem;
+      overflow-x: auto;
+      margin-bottom: 0.9rem;
+    }
+
+    .stepper-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .btn {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.42rem 0.82rem;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-well);
+      border-color: var(--ink-secondary);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-tcp);
+      border-color: var(--accent-tcp);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #1E40AF;
+    }
+
+    .btn-play {
+      background: var(--accent-app);
+      border-color: var(--accent-app);
+      color: #FFFFFF;
+    }
+
+    .btn-play:hover:not(:disabled) {
+      background: #165331;
+    }
+
+    .stage-pills {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+      gap: 0.38rem;
+      margin-bottom: 1rem;
+    }
+
+    .stage-pill {
+      text-align: left;
+      padding: 0.42rem 0.52rem;
+      border-radius: 5px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-well);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      font-size: 0.73rem;
+      line-height: 1.25;
+      transition: all 0.13s ease;
+    }
+
+    .stage-pill:hover {
+      background: var(--bg-hover);
+      color: var(--ink-primary);
+    }
+
+    .stage-pill.active {
+      background: var(--bg-card);
+      border-color: var(--accent-tcp);
+      box-shadow: inset 0 0 0 1px var(--accent-tcp);
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .stage-pill-num {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--accent-tcp);
+      margin-bottom: 0.08rem;
+    }
+
+    .stage-detail-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 920px) {
+      .stage-detail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kv-list {
+      display: grid;
+      grid-template-columns: 138px minmax(0, 1fr);
+      gap: 0.42rem 0.65rem;
+      font-size: 0.8rem;
+    }
+
+    .kv-k {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    .kv-v {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      color: var(--ink-primary);
+      word-break: break-word;
+    }
+
+    /* =========================================================================
+       LAYER STACK & WIRE BYTE INSPECTOR + NAT/FIREWALL CHECKPOINTS
+       ========================================================================= */
+    .workbench-2col {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 1.15rem;
+    }
+
+    @media (max-width: 980px) {
+      .workbench-2col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stack-direction-tabs {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      overflow: hidden;
+      margin-bottom: 0.75rem;
+    }
+
+    .dir-tab {
+      padding: 0.35rem 0.72rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border: none;
+      background: var(--bg-well);
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .dir-tab.active {
+      background: var(--ink-primary);
+      color: #FFFFFF;
+    }
+
+    .layer-stack-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .layer-card {
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0.7rem 0.85rem;
+      background: var(--bg-card);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .layer-card:hover {
+      transform: translateX(2px);
+    }
+
+    .layer-card.app { border-left: 5px solid var(--accent-app); }
+    .layer-card.tcp { border-left: 5px solid var(--accent-tcp); }
+    .layer-card.ip  { border-left: 5px solid var(--accent-ip); }
+    .layer-card.eth { border-left: 5px solid var(--accent-eth); }
+
+    .layer-card.selected {
+      background: var(--bg-well);
+      border-color: var(--ink-primary);
+    }
+
+    .layer-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .layer-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.12rem 0.42rem;
+      border-radius: 4px;
+    }
+
+    .layer-badge.app { background: var(--accent-app-soft); color: var(--accent-app); }
+    .layer-badge.tcp { background: var(--accent-tcp-soft); color: var(--accent-tcp); }
+    .layer-badge.ip  { background: var(--accent-ip-soft); color: var(--accent-ip); }
+    .layer-badge.eth { background: var(--accent-eth-soft); color: var(--accent-eth); }
+
+    .field-detail-box {
+      background: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0.8rem;
+    }
+
+    .field-row-item {
+      padding: 0.4rem 0.5rem;
+      border-bottom: 1px solid var(--border-hairline);
+      display: grid;
+      grid-template-columns: 145px 135px minmax(0, 1fr);
+      gap: 0.45rem;
+      align-items: baseline;
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 640px) {
+      .field-row-item {
+        grid-template-columns: 1fr;
+        gap: 0.15rem;
+      }
+    }
+
+    .field-row-item:last-child {
+      border-bottom: none;
+    }
+
+    .wire-frame-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-top: 0.5rem;
+      padding: 0.65rem;
+      background: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+    }
+
+    .wire-seg {
+      padding: 0.32rem 0.48rem;
+      border-radius: 4px;
+      border: 1px solid;
+      line-height: 1.25;
+    }
+
+    .wire-seg.eth { background: var(--accent-eth-soft); border-color: var(--accent-eth-border); color: var(--accent-eth); }
+    .wire-seg.ip  { background: var(--accent-ip-soft); border-color: var(--accent-ip-border); color: var(--accent-ip); }
+    .wire-seg.tcp { background: var(--accent-tcp-soft); border-color: var(--accent-tcp-border); color: var(--accent-tcp); }
+    .wire-seg.app { background: var(--accent-app-soft); border-color: var(--accent-app-border); color: var(--accent-app); }
+    .wire-seg.fcs { background: var(--accent-policy-soft); border-color: var(--accent-policy-border); color: var(--accent-policy); }
+
+    .checkpoints-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 820px) {
+      .checkpoints-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .cp-card {
+      background: var(--accent-policy-soft);
+      border: 1px solid var(--accent-policy-border);
+      border-radius: 6px;
+      padding: 0.85rem 0.95rem;
+    }
+
+    /* =========================================================================
+       SWITCHES VS ROUTERS & HOP MUTATION INSPECTOR
+       ========================================================================= */
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-width: 820px) {
+      .comparison-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hop-selector-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .hop-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.38rem 0.68rem;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-well);
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .hop-btn.active {
+      background: var(--accent-ip);
+      border-color: var(--accent-ip);
+      color: #FFFFFF;
+    }
+
+    .mutation-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 0.7rem;
+    }
+
+    .mut-box {
+      background: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0.7rem 0.8rem;
+    }
+
+    .mut-box.changed {
+      border-color: var(--accent-ip-border);
+      background: var(--accent-ip-soft);
+    }
+
+    .mut-box.invariant {
+      border-color: var(--accent-app-border);
+      background: var(--accent-app-soft);
+    }
+
+    .mut-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 0.25rem;
+      display: block;
+    }
+
+    /* =========================================================================
+       REFERENCE TABLES & VERIFICATION CHECKLIST
+       ========================================================================= */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      background: var(--bg-card);
+      margin-bottom: 1.1rem;
+    }
+
+    table.ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    table.ref-table th {
+      background: var(--bg-well);
+      text-align: left;
+      padding: 0.58rem 0.72rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    table.ref-table td {
+      padding: 0.55rem 0.72rem;
+      border-bottom: 1px solid var(--border-hairline);
+      vertical-align: top;
+      color: var(--ink-primary);
+    }
+
+    table.ref-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+      gap: 0.7rem;
+    }
+
+    .check-card {
+      background: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0.75rem 0.85rem;
+      display: flex;
+      gap: 0.55rem;
+      align-items: flex-start;
+      cursor: pointer;
+    }
+
+    .check-card input[type="checkbox"] {
+      margin-top: 0.18rem;
+      accent-color: var(--accent-app);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .hidden-by-mode {
+      display: none !important;
+    }
+
+    .footer-note {
+      margin-top: 2rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border-hairline);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <!-- STICKY TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-title">TCP/IP End-to-End Encapsulation, Transit &amp; Decapsulation Workbench</span>
+        <span id="header-flow-summary" class="brand-sub">Comp A (10.10.1.50:52418) &rarr; Switch &rarr; Edge Rtr 1 &rarr; Core Rtr 2 &rarr; Dest Edge &rarr; Switch &rarr; Comp B (198.51.100.25:80)</span>
+      </div>
+
+      <nav class="nav-cluster" aria-label="Section Navigation">
+        <a class="jump-link" href="#sec-params">Parameters</a>
+        <a class="jump-link" href="#sec-simulator">Journey &amp; Stack</a>
+        <a class="jump-link" href="#sec-devices">Switching &amp; Routing</a>
+        <a class="jump-link" href="#sec-reference">Reference &amp; Checks</a>
+
+        <div class="view-switcher" role="group" aria-label="View Mode">
+          <button id="btn-mode-both" class="view-btn active" type="button">Full Workbench</button>
+          <button id="btn-mode-sim" class="view-btn" type="button">Simulation</button>
+          <button id="btn-mode-ref" class="view-btn" type="button">Reference Tables</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- EDITORIAL HERO -->
+    <section class="hero-banner" aria-label="Overview">
+      <div>
+        <div class="hero-kicker">Protocol Architecture &amp; Wire-Level Transit Guide</div>
+        <h1 class="hero-h1">TCP/IP End-to-End Encapsulation, Transit &amp; Decapsulation Workbench</h1>
+        <p class="hero-desc">
+          Customize Computer A's application message, source/destination ports, and IPv4 endpoints, toggle outbound NAT translation, step or auto-play through every stage from socket write to remote socket delivery, and inspect live byte lengths, TCP sequence/ACK numbers, IP identification/TTL, and hop-by-hop MAC rewrites.
+        </p>
+      </div>
+
+      <div class="legend-grid" aria-label="Semantic Legend">
+        <div class="legend-item"><span class="swatch app"></span><span>Application &amp; L2 Link (Forest Green)</span></div>
+        <div class="legend-item"><span class="swatch tcp"></span><span>TCP Transport &amp; Seq/Ack (Steel Blue)</span></div>
+        <div class="legend-item"><span class="swatch ip"></span><span>IPv4 Routing, ID &amp; TTL (Burnt Amber)</span></div>
+        <div class="legend-item"><span class="swatch pol"></span><span>NAT &amp; Firewall Checkpoints (Rust)</span></div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         EDITABLE PARAMETERS BAR (MESSAGE, PORTS, IPS & NAT CHECKPOINT)
+         ===================================================================== -->
+    <section id="sec-params" class="lab-section">
+      <div class="section-head">
+        <h2 class="section-title">0. Live Endpoint &amp; Payload Parameters</h2>
+        <span id="live-size-summary" class="section-tag">Payload: 0B | TCP: 0B | IP: 0B | Frame: 0B</span>
+      </div>
+
+      <div class="card">
+        <div class="params-grid">
+          <div class="param-field wide">
+            <label for="inp-message" class="param-label">Computer A Application Message (L7)</label>
+            <input
+              id="inp-message"
+              class="param-input"
+              type="text"
+              value="GET /healthz HTTP/1.1\r\nHost: api.example.org\r\nUser-Agent: curl/8.7\r\n\r\n"
+            />
+          </div>
+
+          <div class="param-field">
+            <label for="inp-src-ip" class="param-label">Computer A IPv4 (Src IP)</label>
+            <input id="inp-src-ip" class="param-input" type="text" value="10.10.1.50" />
+          </div>
+
+          <div class="param-field">
+            <label for="inp-dst-ip" class="param-label">Computer B IPv4 (Dst IP)</label>
+            <input id="inp-dst-ip" class="param-input" type="text" value="198.51.100.25" />
+          </div>
+
+          <div class="param-field">
+            <label for="inp-src-port" class="param-label">Computer A Port (Src Port)</label>
+            <input id="inp-src-port" class="param-input" type="number" min="1" max="65535" value="52418" />
+          </div>
+
+          <div class="param-field">
+            <label for="inp-dst-port" class="param-label">Computer B Port (Dst Port)</label>
+            <input id="inp-dst-port" class="param-input" type="number" min="1" max="65535" value="80" />
+          </div>
+        </div>
+
+        <div class="params-footer">
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+            <label class="checkbox-pill" for="chk-nat-enabled">
+              <input id="chk-nat-enabled" type="checkbox" />
+              <span>Enable Edge Router 1 Source NAT (SNAT/PAT &rarr; 203.0.113.2:61042)</span>
+            </label>
+            <button id="btn-reset-defaults" class="btn" type="button">Reset Defaults</button>
+          </div>
+          <span class="mono" style="font-size:0.72rem;color:var(--ink-muted);">
+            Unescaped <code class="mono">\r\n</code> sequences count as 2 bytes each in live byte &amp; TCP Seq math.
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 1 & 2: INTERACTIVE TOPOLOGY, STEPPER, STACK & CHECKPOINTS
+         ===================================================================== -->
+    <section id="sec-simulator" class="lab-section sim-only-block">
+      <div class="section-head">
+        <h2 class="section-title">1. End-to-End Transit Simulator &amp; Layer Stack</h2>
+        <span id="stage-counter-label" class="section-tag">Stage 1 of 9</span>
+      </div>
+
+      <div class="card" style="margin-bottom:1.15rem;">
+        <!-- SVG End-to-End Network Path -->
+        <div class="topology-svg-wrap">
+          <svg id="topology-svg" viewBox="0 0 1180 185" width="100%" height="170" role="img" aria-label="End-to-end network path from Computer A to Computer B">
+            <line x1="125" y1="74" x2="215" y2="74" stroke="#1F6E43" stroke-width="2.5" />
+            <line x1="335" y1="74" x2="415" y2="74" stroke="#1F6E43" stroke-width="2.5" />
+            <line x1="545" y1="74" x2="625" y2="74" stroke="#B45309" stroke-width="2.5" stroke-dasharray="5 4" />
+            <line x1="755" y1="74" x2="835" y2="74" stroke="#B45309" stroke-width="2.5" stroke-dasharray="5 4" />
+            <line x1="965" y1="74" x2="1040" y2="74" stroke="#1F6E43" stroke-width="2.5" />
+
+            <!-- Comp A -->
+            <g id="node-comp-a" transform="translate(10, 30)">
+              <rect x="0" y="0" width="115" height="86" rx="6" fill="#FFFFFF" stroke="#1F6E43" stroke-width="2" />
+              <text x="57" y="22" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11.5" font-weight="700" fill="#1A202C">Computer A</text>
+              <text id="svg-comp-a-ip" x="57" y="40" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#1D4ED8">10.10.1.50:52418</text>
+              <text x="57" y="57" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#4A5568">MAC A4:83:E7:10:01:50</text>
+              <text x="57" y="73" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#1F6E43">L7 → L4 → L3 → L2</text>
+            </g>
+
+            <!-- L2 Switch -->
+            <g id="node-switch" transform="translate(215, 36)">
+              <rect x="0" y="0" width="120" height="74" rx="6" fill="#FFFFFF" stroke="#1F6E43" stroke-width="2" />
+              <text x="60" y="22" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" font-weight="700" fill="#1A202C">L2 Switch</text>
+              <text x="60" y="40" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#1F6E43">MAC Table Lookup</text>
+              <text x="60" y="57" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#4A5568">TTL Untouched</text>
+            </g>
+
+            <!-- Router Hop 1 -->
+            <g id="node-rtr-1" transform="translate(415, 36)">
+              <rect x="0" y="0" width="130" height="74" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="2" />
+              <text x="65" y="22" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" font-weight="700" fill="#1A202C">Router Hop 1</text>
+              <text x="65" y="40" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#B45309">Edge GW + NAT/ACL</text>
+              <text x="65" y="57" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#9A3412">TTL -1 &amp; MAC Rewrite</text>
+            </g>
+
+            <!-- Router Hop 2 -->
+            <g id="node-rtr-2" transform="translate(625, 36)">
+              <rect x="0" y="0" width="130" height="74" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="2" />
+              <text x="65" y="22" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" font-weight="700" fill="#1A202C">Router Hop 2</text>
+              <text x="65" y="40" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#B45309">Internet Transit</text>
+              <text x="65" y="57" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#9A3412">TTL -1 &amp; MAC Rewrite</text>
+            </g>
+
+            <!-- Dest Edge / Decap -->
+            <g id="node-dest-gw" transform="translate(835, 36)">
+              <rect x="0" y="0" width="130" height="74" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="2" />
+              <text x="65" y="22" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11" font-weight="700" fill="#1A202C">Dest Edge Rtr</text>
+              <text x="65" y="40" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#B45309">Ingress GW + FW</text>
+              <text x="65" y="57" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#9A3412">TTL -1 &amp; Dest MAC</text>
+            </g>
+
+            <!-- Comp B -->
+            <g id="node-comp-b" transform="translate(1040, 30)">
+              <rect x="0" y="0" width="130" height="86" rx="6" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+              <text x="65" y="22" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="11.5" font-weight="700" fill="#1A202C">Computer B</text>
+              <text id="svg-comp-b-ip" x="65" y="40" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#1D4ED8">198.51.100.25:80</text>
+              <text x="65" y="57" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#4A5568">MAC B8:27:EB:98:10:25</text>
+              <text x="65" y="73" text-anchor="middle" font-family="JetBrains Mono" font-size="8.5" fill="#1D4ED8">L2 → L3 → L4 → L7</text>
+            </g>
+
+            <!-- Active Packet Marker -->
+            <g id="packet-token" transform="translate(15, 138)">
+              <rect x="0" y="0" width="235" height="28" rx="14" fill="#1D4ED8" />
+              <text id="packet-token-text" x="117" y="18" text-anchor="middle" font-family="JetBrains Mono" font-size="10" font-weight="600" fill="#FFFFFF">Stage 1: Application</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Step & Play Controls -->
+        <div class="stepper-controls">
+          <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+            <button id="btn-prev-stage" class="btn" type="button">&larr; Step Back</button>
+            <button id="btn-next-stage" class="btn btn-primary" type="button">Step Forward &rarr;</button>
+            <button id="btn-play-toggle" class="btn btn-play" type="button">&#9654; Auto-Play Journey</button>
+          </div>
+          <span class="mono" style="font-size:0.72rem;color:var(--ink-muted);">
+            Keyboard: Left / Right arrows step stages
+          </span>
+        </div>
+
+        <!-- Stage Pills -->
+        <div id="stage-pills" class="stage-pills" role="tablist" aria-label="Journey Stages"></div>
+
+        <!-- Active Stage Detail Panel -->
+        <div id="stage-detail" class="stage-detail-grid"></div>
+      </div>
+
+      <!-- Layer Stack + Field Inspector + Wire Strip -->
+      <div class="card">
+        <div class="section-tag" style="margin-bottom:0.65rem;">
+          2. LAYER ENCAPSULATION &amp; DECAPSULATION STACK + LIVE WIRE TELEMETRY
+        </div>
+
+        <div class="workbench-2col">
+          <div>
+            <div class="stack-direction-tabs" role="group" aria-label="Encapsulation or Decapsulation">
+              <button id="tab-encap" class="dir-tab active" type="button">Computer A: Encapsulate (L7 &rarr; L2)</button>
+              <button id="tab-decap" class="dir-tab" type="button">Computer B: Decapsulate (L2 &rarr; L7)</button>
+            </div>
+            <div id="layer-stack-list" class="layer-stack-list"></div>
+          </div>
+
+          <div>
+            <div class="section-tag" style="margin-bottom:0.4rem;">SELECTED LAYER HEADER FIELDS</div>
+            <div id="selected-layer-fields" class="field-detail-box"></div>
+
+            <div class="section-tag" style="margin-top:0.85rem;margin-bottom:0.35rem;">LIVE COMPOSITE WIRE FRAME</div>
+            <div id="wire-frame-strip" class="wire-frame-strip"></div>
+          </div>
+        </div>
+
+        <!-- NAT & Firewall Checkpoints -->
+        <div class="checkpoints-grid">
+          <div class="cp-card">
+            <div class="mono" style="font-size:0.72rem;font-weight:700;color:var(--accent-policy);margin-bottom:0.25rem;">
+              CHECKPOINT A — NETWORK ADDRESS TRANSLATION (SNAT / PAT)
+            </div>
+            <p id="nat-checkpoint-text" style="font-size:0.82rem;color:var(--ink-primary);"></p>
+          </div>
+
+          <div class="cp-card">
+            <div class="mono" style="font-size:0.72rem;font-weight:700;color:var(--accent-policy);margin-bottom:0.25rem;">
+              CHECKPOINT B — STATEFUL FIREWALL &amp; ACL INSPECTION
+            </div>
+            <p id="fw-checkpoint-text" style="font-size:0.82rem;color:var(--ink-primary);"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 3: SWITCHING VS ROUTING & HOP MUTATION INSPECTOR
+         ===================================================================== -->
+    <section id="sec-devices" class="lab-section sim-only-block">
+      <div class="section-head">
+        <h2 class="section-title">3. Layer 2 Switching vs. Layer 3 Routing Across Hops</h2>
+        <span class="section-tag">MAC Learning, TTL Decrement &amp; IP Checksum Update</span>
+      </div>
+
+      <div class="comparison-grid">
+        <div class="card">
+          <h3 style="font-size:1.15rem;margin-bottom:0.35rem;color:var(--accent-eth);">Layer 2 Switch (MAC Learning &amp; Forwarding)</h3>
+          <p style="font-size:0.84rem;color:var(--ink-secondary);margin-bottom:0.55rem;">
+            Learns source MAC-to-port bindings in its CAM table and forwards frames by destination MAC within a single LAN broadcast domain.
+          </p>
+          <ul style="padding-left:1.1rem;font-size:0.82rem;display:flex;flex-direction:column;gap:0.28rem;">
+            <li>Preserves Ethernet source/destination MACs, IPv4 addresses, and IP TTL without modification.</li>
+            <li>Uses <code class="mono">EtherType 0x0800</code> (IPv4) or <code class="mono">0x0806</code> (ARP).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:1.15rem;margin-bottom:0.35rem;color:var(--accent-ip);">Layer 3 Router (IP Routing &amp; Per-Hop Rewrite)</h3>
+          <p style="font-size:0.84rem;color:var(--ink-secondary);margin-bottom:0.55rem;">
+            Routes packets between subnets using longest-prefix routing tables and ARP neighbor resolution.
+          </p>
+          <ul style="padding-left:1.1rem;font-size:0.82rem;display:flex;flex-direction:column;gap:0.28rem;">
+            <li><strong>Decrements IPv4 TTL by 1</strong> at every hop and <strong>recalculates the IPv4 header checksum</strong>.</li>
+            <li><strong>Rewrites Ethernet source/destination MACs</strong> for each outbound link while keeping end-to-end IPs and TCP ports intact (unless NAT is enabled).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-tag" style="margin-bottom:0.45rem;">HOP-BY-HOP HEADER INSPECTOR</div>
+        <div id="hop-selector-bar" class="hop-selector-bar"></div>
+        <div id="hop-mutation-panel"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 4: TECHNICAL REFERENCE TABLES & VERIFICATION CHECKLIST
+         ===================================================================== -->
+    <section id="sec-reference" class="lab-section ref-only-block">
+      <div class="section-head">
+        <h2 class="section-title">4. Technical Reference Tables &amp; Verification Checklist</h2>
+        <span class="section-tag">Header Fields, TCP Flags &amp; End-to-End Audit</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ref-table" aria-label="TCP/IP Headers and TCP Flags Technical Reference">
+          <thead>
+            <tr>
+              <th style="width:18%;">Protocol / Field</th>
+              <th style="width:16%;">Length / Encoding</th>
+              <th style="width:24%;">Transit Mutability</th>
+              <th style="width:42%;">Technical Behavior &amp; Troubleshooting Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="mono" style="color:var(--accent-eth);font-weight:700;">Ethernet II Header &amp; FCS</span></td>
+              <td class="mono">14B Hdr + 4B FCS<br/>EtherType 0x0800</td>
+              <td class="mono" style="color:var(--accent-ip);">Rewritten at every L3 hop</td>
+              <td>Carries local hop Src/Dst MAC addresses and trailing CRC-32 FCS. Switches forward by Dst MAC; routers strip and re-frame per link.</td>
+            </tr>
+            <tr>
+              <td><span class="mono" style="color:var(--accent-ip);font-weight:700;">IPv4 Identification (ID)</span></td>
+              <td class="mono">16 bits (2 bytes)</td>
+              <td class="mono" style="color:var(--accent-app);">Preserved across hops</td>
+              <td>Uniquely identifies fragments belonging to the same datagram from a source IP; used during fragment reassembly if fragmentation occurs.</td>
+            </tr>
+            <tr>
+              <td><span class="mono" style="color:var(--accent-ip);font-weight:700;">IPv4 TTL &amp; Header Sum</span></td>
+              <td class="mono">8b TTL + 16b Sum<br/>Protocol = 6 (TCP)</td>
+              <td class="mono" style="color:var(--accent-ip);">TTL -1 &amp; Sum updated per router</td>
+              <td>Each L3 router decrements TTL by 1 and updates the 16-bit IPv4 header checksum. If TTL reaches 0, the router discards the packet and returns ICMP Time Exceeded.</td>
+            </tr>
+            <tr>
+              <td><span class="mono" style="color:var(--accent-tcp);font-weight:700;">TCP Ports, Seq &amp; Ack</span></td>
+              <td class="mono">20B base header<br/>(2B+2B+4B+4B...)</td>
+              <td class="mono" style="color:var(--accent-app);">End-to-end (NAT if enabled)</td>
+              <td>Src/Dst ports demultiplex sockets; <code class="mono">Seq</code> marks the first byte of segment payload; <code class="mono">Ack</code> acknowledges the next expected byte sequence number.</td>
+            </tr>
+            <tr>
+              <td><span class="mono" style="color:var(--accent-tcp);font-weight:700;">TCP Control Flags</span></td>
+              <td class="mono">SYN, ACK, PSH,<br/>FIN, RST</td>
+              <td class="mono" style="color:var(--ink-secondary);">Per-segment state bits</td>
+              <td><strong>SYN</strong>: sync initial sequence numbers; <strong>ACK</strong>: valid acknowledgment number; <strong>PSH</strong>: flush data to receiving app; <strong>FIN</strong>: orderly half-close; <strong>RST</strong>: abort connection.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="section-tag" style="margin-bottom:0.6rem;">END-TO-END VERIFICATION CHECKLIST</div>
+        <div id="checklist-grid" class="checklist-grid"></div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      <span>TCP/IP End-to-End Encapsulation, Transit &amp; Decapsulation Workbench</span>
+      <span>Archival Paper &amp; Technical Ink Edition • Single-File Self-Contained</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =====================================================================
+         1. STATE & CONSTANTS
+         ===================================================================== */
+      const DEFAULT_PARAMS = {
+        message: "GET /healthz HTTP/1.1\\r\\nHost: api.example.org\\r\\nUser-Agent: curl/8.7\\r\\n\\r\\n",
+        srcIp: "10.10.1.50",
+        dstIp: "198.51.100.25",
+        srcPort: 52418,
+        dstPort: 80,
+        natEnabled: false
+      };
+
+      const state = {
+        ...DEFAULT_PARAMS,
+        stageIndex: 0,
+        stackDirection: "encap",
+        selectedLayer: "tcp",
+        selectedHopIndex: 2,
+        viewMode: "both", // "both" | "sim" | "ref"
+        playing: false,
+        checkedIds: new Set()
+      };
+
+      let playTimer = null;
+
+      const CHECKLIST = [
+        {
+          id: "c1",
+          title: "Socket Buffer → TCP Segment Framing",
+          body: "Confirm Computer A's application message length matches the TCP payload byte count and advances Seq by payload bytes."
+        },
+        {
+          id: "c2",
+          title: "IPv4 Header & Hop-by-Hop TTL Decrement",
+          body: "Confirm IPv4 TTL starts at 64, decrements by 1 at each router hop, and updates the IPv4 header checksum."
+        },
+        {
+          id: "c3",
+          title: "Switch vs. Router MAC & IP Handling",
+          body: "Confirm L2 switches do not alter MACs or TTL, whereas L3 routers strip and rebuild Ethernet frames with next-hop MACs."
+        },
+        {
+          id: "c4",
+          title: "NAT & Firewall Policy Checkpoints",
+          body: "Confirm whether SNAT/PAT rewrites the outbound source IP/port and whether stateful firewall rules allow the session."
+        },
+        {
+          id: "c5",
+          title: "Bottom-Up Decapsulation on Computer B",
+          body: "Confirm Computer B validates FCS/EtherType (0x0800), IPv4 header/Protocol (6), and TCP port/Seq/Ack before socket delivery."
+        }
+      ];
+
+      /* =====================================================================
+         2. DOM REFERENCES
+         ===================================================================== */
+      const dom = {
+        headerFlowSummary: document.getElementById("header-flow-summary"),
+        liveSizeSummary: document.getElementById("live-size-summary"),
+        inpMessage: document.getElementById("inp-message"),
+        inpSrcIp: document.getElementById("inp-src-ip"),
+        inpDstIp: document.getElementById("inp-dst-ip"),
+        inpSrcPort: document.getElementById("inp-src-port"),
+        inpDstPort: document.getElementById("inp-dst-port"),
+        chkNatEnabled: document.getElementById("chk-nat-enabled"),
+        btnResetDefaults: document.getElementById("btn-reset-defaults"),
+
+        btnModeBoth: document.getElementById("btn-mode-both"),
+        btnModeSim: document.getElementById("btn-mode-sim"),
+        btnModeRef: document.getElementById("btn-mode-ref"),
+
+        svgCompAIp: document.getElementById("svg-comp-a-ip"),
+        svgCompBIp: document.getElementById("svg-comp-b-ip"),
+        packetToken: document.getElementById("packet-token"),
+        packetTokenText: document.getElementById("packet-token-text"),
+        stageCounterLabel: document.getElementById("stage-counter-label"),
+        btnPrevStage: document.getElementById("btn-prev-stage"),
+        btnNextStage: document.getElementById("btn-next-stage"),
+        btnPlayToggle: document.getElementById("btn-play-toggle"),
+        stagePills: document.getElementById("stage-pills"),
+        stageDetail: document.getElementById("stage-detail"),
+
+        tabEncap: document.getElementById("tab-encap"),
+        tabDecap: document.getElementById("tab-decap"),
+        layerStackList: document.getElementById("layer-stack-list"),
+        selectedLayerFields: document.getElementById("selected-layer-fields"),
+        wireFrameStrip: document.getElementById("wire-frame-strip"),
+        natCheckpointText: document.getElementById("nat-checkpoint-text"),
+        fwCheckpointText: document.getElementById("fw-checkpoint-text"),
+
+        hopSelectorBar: document.getElementById("hop-selector-bar"),
+        hopMutationPanel: document.getElementById("hop-mutation-panel"),
+        checklistGrid: document.getElementById("checklist-grid")
+      };
+
+      /* =====================================================================
+         3. LIVE TELEMETRY & PACKET CALCULATIONS
+         ===================================================================== */
+      function effectivePayloadByteLength() {
+        // Interpret literal \r and \n sequences as 1 wire byte each
+        const normalized = String(state.message || "")
+          .replace(/\\r\\n/g, "\r\n")
+          .replace(/\\r/g, "\r")
+          .replace(/\\n/g, "\n");
+        return new TextEncoder().encode(normalized).length;
+      }
+
+      function getTelemetry() {
+        const payloadBytes = effectivePayloadByteLength();
+        const tcpHdrBytes = 20;
+        const ipHdrBytes = 20;
+        const ethHdrBytes = 14;
+        const fcsBytes = 4;
+
+        const tcpSegBytes = tcpHdrBytes + payloadBytes;
+        const ipPktBytes = ipHdrBytes + tcpSegBytes;
+        const wireFrameBytes = ethHdrBytes + ipPktBytes + fcsBytes;
+
+        const seqInitial = 1001;
+        const seqNext = seqInitial + payloadBytes;
+        const ackNum = 301;
+        const ipId = "0x4A19 (18969)";
+
+        const activeSrcIp = state.natEnabled ? "203.0.113.2" : state.srcIp;
+        const activeSrcPort = state.natEnabled ? 61042 : state.srcPort;
+
+        return {
+          payloadBytes,
+          tcpHdrBytes,
+          ipHdrBytes,
+          ethHdrBytes,
+          fcsBytes,
+          tcpSegBytes,
+          ipPktBytes,
+          wireFrameBytes,
+          seqInitial,
+          seqNext,
+          ackNum,
+          ipId,
+          activeSrcIp,
+          activeSrcPort
+        };
+      }
+
+      function buildStages(t) {
+        return [
+          {
+            id: 1,
+            pill: "Application",
+            nodeId: "node-comp-a",
+            token: `1. App (${t.payloadBytes}B)`,
+            title: "Stage 1 — Application Message & Socket Buffer on Computer A",
+            nodeName: `Computer A (${state.srcIp}:${state.srcPort})`,
+            summary: `Application generates ${t.payloadBytes} payload bytes and writes them into the TCP send socket bound to local port ${state.srcPort} targeting ${state.dstIp}:${state.dstPort}.`,
+            ttl: "N/A (L7)",
+            ipId: t.ipId,
+            seqAck: `Seq=${t.seqInitial}, Ack=${t.ackNum}`,
+            macs: "A4:83:E7:10:01:50 → Pending L2",
+            bytes: `${t.payloadBytes}B L7 data`
+          },
+          {
+            id: 2,
+            pill: "TCP Segment",
+            nodeId: "node-comp-a",
+            token: `2. TCP (${t.tcpSegBytes}B)`,
+            title: "Stage 2 — TCP Segment Framing (20B Header + Payload)",
+            nodeName: `Computer A Transport (${state.srcPort} → ${state.dstPort})`,
+            summary: `TCP prepends a 20-byte header with SrcPort=${state.srcPort}, DstPort=${state.dstPort}, Seq=${t.seqInitial} (next expected ${t.seqNext}), Ack=${t.ackNum}, and [PSH, ACK] flags.`,
+            ttl: "N/A (L4)",
+            ipId: t.ipId,
+            seqAck: `Seq=${t.seqInitial}..${Math.max(t.seqInitial, t.seqNext - 1)}, Ack=${t.ackNum}`,
+            macs: "A4:83:E7:10:01:50 → Pending L2",
+            bytes: `20B TCP + ${t.payloadBytes}B = ${t.tcpSegBytes}B`
+          },
+          {
+            id: 3,
+            pill: "IP Packet",
+            nodeId: "node-comp-a",
+            token: `3. IPv4 (${t.ipPktBytes}B, TTL=64)`,
+            title: "Stage 3 — IPv4 Packet Encapsulation (20B Header + Segment)",
+            nodeName: `Computer A Network (${state.srcIp} → ${state.dstIp})`,
+            summary: `IPv4 wraps the ${t.tcpSegBytes}-byte TCP segment in a 20-byte header with SrcIP=${state.srcIp}, DstIP=${state.dstIp}, Protocol=6 (TCP), Identification=${t.ipId}, TTL=64, and header checksum.`,
+            ttl: "64",
+            ipId: t.ipId,
+            seqAck: `Seq=${t.seqInitial}, Ack=${t.ackNum}`,
+            macs: "A4:83:E7:10:01:50 → 00:1A:2B:3C:4D:01",
+            bytes: `20B IPv4 + ${t.tcpSegBytes}B = ${t.ipPktBytes}B`
+          },
+          {
+            id: 4,
+            pill: "Ethernet Frame",
+            nodeId: "node-comp-a",
+            token: `4. Eth Frame (${t.wireFrameBytes}B)`,
+            title: "Stage 4 — Ethernet II Framing (14B Header + IP + 4B FCS)",
+            nodeName: "Computer A NIC (0x0800 IPv4)",
+            summary: `NIC encapsulates the ${t.ipPktBytes}-byte IPv4 packet with SrcMAC=A4:83:E7:10:01:50, DstMAC=00:1A:2B:3C:4D:01 (gateway MAC via ARP), EtherType=0x0800, and 4-byte FCS.`,
+            ttl: "64",
+            ipId: t.ipId,
+            seqAck: `Seq=${t.seqInitial}, Ack=${t.ackNum}`,
+            macs: "A4:83:E7:10:01:50 → 00:1A:2B:3C:4D:01",
+            bytes: `${t.wireFrameBytes}B total wire frame`
+          },
+          {
+            id: 5,
+            pill: "L2 Switch",
+            nodeId: "node-switch",
+            token: "5. L2 Switch Forward",
+            title: "Stage 5 — Layer 2 Switch MAC Forwarding",
+            nodeName: "Access Switch (CAM Table)",
+            summary: "Switch learns source MAC A4:83:E7:10:01:50 on ingress port and forwards the frame untouched to destination MAC 00:1A:2B:3C:4D:01. No IP header inspection or TTL decrement occurs.",
+            ttl: "64 (Unchanged)",
+            ipId: t.ipId,
+            seqAck: `Seq=${t.seqInitial}, Ack=${t.ackNum}`,
+            macs: "A4:83:E7:10:01:50 → 00:1A:2B:3C:4D:01",
+            bytes: `${t.wireFrameBytes}B wire frame`
+          },
+          {
+            id: 6,
+            pill: "Router Hop 1",
+            nodeId: "node-rtr-1",
+            token: `6. Hop 1 (TTL 64→63)`,
+            title: "Stage 6 — Router Hop 1: TTL Decrement, Checksum & L2 Rewrite",
+            nodeName: "Edge Router 1 (Hop 1)",
+            summary: state.natEnabled
+              ? `Router 1 decrements TTL 64→63, recalculates IPv4 checksum, applies SNAT (${state.srcIp}:${state.srcPort} → ${t.activeSrcIp}:${t.activeSrcPort}), and frames a new L2 hop toward Router 2.`
+              : `Router 1 decrements TTL 64→63, recalculates IPv4 checksum, keeps SrcIP=${state.srcIp} and DstIP=${state.dstIp} intact, and rewrites Ethernet MACs for the next hop.`,
+            ttl: "64 → 63",
+            ipId: t.ipId,
+            seqAck: `Seq=${t.seqInitial}, Ack=${t.ackNum}`,
+            macs: "00:1A:2B:3C:4D:02 → 00:1A:2B:3C:4D:10",
+            bytes: `${t.wireFrameBytes}B wire frame`
+          },
+          {
+            id: 7,
+            pill: "Router Hop 2",
+            nodeId: "node-rtr-2",
+            token: `7. Hop 2 (TTL 63→62)`,
+            title: "Stage 7 — Router Hop 2: Internet Transit & Second Rewrite",
+            nodeName: "Core Transit Router 2 (Hop 2)",
+            summary: `Router 2 forwards across the internet backbone, decrements TTL 63→62, updates the IPv4 header checksum, and rewrites Ethernet MACs toward Destination Edge Router while preserving end-to-end ports (${t.activeSrcPort} → ${state.dstPort}).`,
+            ttl: "63 → 62",
+            ipId: t.ipId,
+            seqAck: `Seq=${t.seqInitial}, Ack=${t.ackNum}`,
+            macs: "00:1A:2B:3C:4D:11 → 00:1A:2B:3C:4D:20",
+            bytes: `${t.wireFrameBytes}B wire frame`
+          },
+          {
+            id: 8,
+            pill: "Decapsulation",
+            nodeId: "node-dest-gw",
+            token: `8. Dest Edge (TTL 62→61)`,
+            title: "Stage 8 — Destination Edge & Start of Decapsulation",
+            nodeName: `Destination Edge → ${state.dstIp}`,
+            summary: `Destination edge decrements TTL 62→61, updates IPv4 checksum, resolves Computer B MAC B8:27:EB:98:10:25, and delivers the frame so Computer B can peel L2 (14B Eth + 4B FCS), L3 (20B IPv4), and L4 (20B TCP).`,
+            ttl: "62 → 61",
+            ipId: t.ipId,
+            seqAck: `Seq=${t.seqInitial}, Ack=${t.ackNum}`,
+            macs: "00:1A:2B:3C:4D:21 → B8:27:EB:98:10:25",
+            bytes: `${t.wireFrameBytes}B → ${t.payloadBytes}B`
+          },
+          {
+            id: 9,
+            pill: "Computer B App",
+            nodeId: "node-comp-b",
+            token: `9. Comp B Socket (${t.payloadBytes}B)`,
+            title: "Stage 9 — Application Socket Delivery on Computer B",
+            nodeName: `Computer B (${state.dstIp}:${state.dstPort})`,
+            summary: `After verifying checksums and sequence order, Computer B's TCP stack acknowledges byte ${t.seqNext} (Ack=${t.seqNext}), strips the TCP header, and delivers the ${t.payloadBytes}-byte message to the application socket on port ${state.dstPort}.`,
+            ttl: "61 (Arrived)",
+            ipId: t.ipId,
+            seqAck: `Delivered ${t.payloadBytes}B; Next Ack=${t.seqNext}`,
+            macs: "00:1A:2B:3C:4D:21 → B8:27:EB:98:10:25",
+            bytes: `${t.payloadBytes}B delivered to app`
+          }
+        ];
+      }
+
+      /* =====================================================================
+         4. RENDER FUNCTIONS
+         ===================================================================== */
+      const NODE_X = {
+        "node-comp-a": 10,
+        "node-switch": 215,
+        "node-rtr-1": 415,
+        "node-rtr-2": 625,
+        "node-dest-gw": 835,
+        "node-comp-b": 935
+      };
+
+      function renderAll() {
+        const t = getTelemetry();
+        const stages = buildStages(t);
+        const stage = stages[state.stageIndex] || stages[0];
+
+        // Update top summaries & SVG endpoint labels
+        dom.headerFlowSummary.textContent =
+          `Comp A (${state.srcIp}:${state.srcPort}) → Switch → Hop 1 → Hop 2 → Dest Edge → Comp B (${state.dstIp}:${state.dstPort})`;
+        dom.liveSizeSummary.textContent =
+          `Payload: ${t.payloadBytes}B | TCP: ${t.tcpSegBytes}B | IP: ${t.ipPktBytes}B | Wire: ${t.wireFrameBytes}B`;
+        dom.svgCompAIp.textContent = `${state.srcIp}:${state.srcPort}`;
+        dom.svgCompBIp.textContent = `${state.dstIp}:${state.dstPort}`;
+
+        // View mode visibility
+        const showSim = state.viewMode === "both" || state.viewMode === "sim";
+        const showRef = state.viewMode === "both" || state.viewMode === "ref";
+        document.querySelectorAll(".sim-only-block").forEach((el) => {
+          el.classList.toggle("hidden-by-mode", !showSim);
+        });
+        document.querySelectorAll(".ref-only-block").forEach((el) => {
+          el.classList.toggle("hidden-by-mode", !showRef);
+        });
+        dom.btnModeBoth.classList.toggle("active", state.viewMode === "both");
+        dom.btnModeSim.classList.toggle("active", state.viewMode === "sim");
+        dom.btnModeRef.classList.toggle("active", state.viewMode === "ref");
+
+        // Stage stepper & SVG highlight
+        dom.stageCounterLabel.textContent = `Stage ${stage.id} of ${stages.length}`;
+        dom.btnPrevStage.disabled = state.stageIndex === 0;
+        dom.btnNextStage.disabled = state.stageIndex === stages.length - 1;
+        dom.btnPlayToggle.textContent = state.playing ? "⏸ Pause Journey" : "▶ Auto-Play Journey";
+
+        Object.keys(NODE_X).forEach((nid) => {
+          const g = document.getElementById(nid);
+          if (!g) return;
+          const rect = g.querySelector("rect");
+          if (!rect) return;
+          const active = stage.nodeId === nid;
+          rect.setAttribute("stroke-width", active ? "3.5" : "2");
+          rect.setAttribute("fill", active ? "#FFFBEB" : "#FFFFFF");
+        });
+
+        const tx = NODE_X[stage.nodeId] ?? 10;
+        dom.packetToken.setAttribute("transform", `translate(${tx}, 138)`);
+        dom.packetTokenText.textContent = stage.token;
+
+        dom.stagePills.innerHTML = stages.map((s, idx) => `
+          <button type="button" class="stage-pill${idx === state.stageIndex ? " active" : ""}" data-stage-idx="${idx}">
+            <span class="stage-pill-num">STAGE ${s.id}</span>
+            <span>${escapeHtml(s.pill)}</span>
+          </button>
+        `).join("");
+
+        dom.stagePills.querySelectorAll(".stage-pill").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            stopAutoPlay();
+            state.stageIndex = parseInt(btn.getAttribute("data-stage-idx"), 10) || 0;
+            renderAll();
+          });
+        });
+
+        dom.stageDetail.innerHTML = `
+          <div class="card-muted">
+            <h3 style="font-size:1.18rem;margin-bottom:0.35rem;">${escapeHtml(stage.title)}</h3>
+            <p style="font-size:0.85rem;color:var(--ink-secondary);">${escapeHtml(stage.summary)}</p>
+          </div>
+          <div class="card-muted">
+            <div class="mono" style="font-size:0.7rem;font-weight:700;color:var(--ink-muted);margin-bottom:0.45rem;">STAGE TELEMETRY</div>
+            <div class="kv-list">
+              <span class="kv-k">Active Node</span><span class="kv-v">${escapeHtml(stage.nodeName)}</span>
+              <span class="kv-k">Byte Count</span><span class="kv-v" style="color:var(--accent-app);font-weight:600;">${escapeHtml(stage.bytes)}</span>
+              <span class="kv-k">IPv4 TTL</span><span class="kv-v" style="color:var(--accent-ip);font-weight:600;">${escapeHtml(stage.ttl)}</span>
+              <span class="kv-k">IP ID</span><span class="kv-v">${escapeHtml(stage.ipId)}</span>
+              <span class="kv-k">TCP Seq / Ack</span><span class="kv-v" style="color:var(--accent-tcp);">${escapeHtml(stage.seqAck)}</span>
+              <span class="kv-k">Eth MACs</span><span class="kv-v">${escapeHtml(stage.macs)}</span>
+            </div>
+          </div>
+        `;
+
+        renderLayerStack(t);
+        renderCheckpoints(t);
+        renderHopInspector(t);
+        renderChecklist();
+      }
+
+      function renderLayerStack(t) {
+        dom.tabEncap.classList.toggle("active", state.stackDirection === "encap");
+        dom.tabDecap.classList.toggle("active", state.stackDirection === "decap");
+
+        const items = [
+          {
+            key: "app",
+            badge: "L7 • APPLICATION",
+            title: "Application Message & Socket Buffer",
+            meta: `${t.payloadBytes} bytes`,
+            text: state.stackDirection === "encap"
+              ? `Written to socket (${state.srcIp}:${state.srcPort} → ${state.dstIp}:${state.dstPort}).`
+              : `Read from socket (${state.dstIp}:${state.dstPort}) after all protocol headers are stripped.`
+          },
+          {
+            key: "tcp",
+            badge: "L4 • TRANSPORT (TCP)",
+            title: "TCP Segment (20B Header + Payload)",
+            meta: `${t.tcpSegBytes} bytes`,
+            text: `Ports ${state.srcPort} → ${state.dstPort} | Seq=${t.seqInitial} (Next ${t.seqNext}) | Ack=${t.ackNum} | [PSH, ACK]`
+          },
+          {
+            key: "ip",
+            badge: "L3 • NETWORK (IPv4)",
+            title: "IPv4 Packet (20B Header + TCP Segment)",
+            meta: `${t.ipPktBytes} bytes`,
+            text: `IP ${t.activeSrcIp} → ${state.dstIp} | Proto=6 (TCP) | ID=${t.ipId} | TTL=64`
+          },
+          {
+            key: "eth",
+            badge: "L2 • LINK (ETHERNET II)",
+            title: "Ethernet Frame (14B Hdr + Packet + 4B FCS)",
+            meta: `${t.wireFrameBytes} bytes`,
+            text: "SrcMAC A4:83:E7:10:01:50 → DstMAC 00:1A:2B:3C:4D:01 | EtherType 0x0800 | 4B FCS"
+          }
+        ];
+
+        const ordered = state.stackDirection === "encap" ? items : [...items].reverse();
+        dom.layerStackList.innerHTML = ordered.map((it) => `
+          <div class="layer-card ${it.key}${state.selectedLayer === it.key ? " selected" : ""}" data-layer="${it.key}">
+            <div class="layer-card-top">
+              <span class="layer-badge ${it.key}">${escapeHtml(it.badge)}</span>
+              <span class="mono" style="font-size:0.74rem;font-weight:700;">${escapeHtml(it.meta)}</span>
+            </div>
+            <div style="font-weight:700;font-size:0.88rem;">${escapeHtml(it.title)}</div>
+            <div class="mono" style="font-size:0.74rem;color:var(--ink-secondary);margin-top:0.15rem;">${escapeHtml(it.text)}</div>
+          </div>
+        `).join("");
+
+        dom.layerStackList.querySelectorAll(".layer-card").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.selectedLayer = el.getAttribute("data-layer") || "tcp";
+            renderAll();
+          });
+        });
+
+        const details = {
+          app: [
+            ["Application Bytes", `${t.payloadBytes} B`, "Measured payload length passed to TCP."],
+            ["Local / Remote Socket", `${state.srcIp}:${state.srcPort} → ${state.dstIp}:${state.dstPort}`, "Endpoint socket tuple."],
+            ["Raw Input String", state.message, "Current editable application message."]
+          ],
+          tcp: [
+            ["Src / Dst Port", `${state.srcPort} → ${state.dstPort}`, "Transport ports identifying client and service."],
+            ["Sequence Number", `Seq=${t.seqInitial} (Next=${t.seqNext})`, "First byte sequence and next expected byte."],
+            ["Acknowledgment", `Ack=${t.ackNum}`, "Acknowledged peer byte offset."],
+            ["Segment Total", `${t.tcpSegBytes} B (20B hdr + ${t.payloadBytes}B data)`, "Encapsulated inside IPv4 payload."]
+          ],
+          ip: [
+            ["Source / Dest IP", `${t.activeSrcIp} → ${state.dstIp}`, state.natEnabled ? "SNAT active at Router 1." : "Direct host-to-host IPv4 addresses."],
+            ["Protocol", "6 (TCP)", "Demultiplexes IPv4 payload to TCP."],
+            ["Identification & TTL", `${t.ipId} • TTL=64`, "Datagram ID and initial hop count."],
+            ["IP Packet Total", `${t.ipPktBytes} B (20B hdr + ${t.tcpSegBytes}B seg)`, "Encapsulated inside Ethernet frame."]
+          ],
+          eth: [
+            ["MAC Addresses", "A4:83:E7:10:01:50 → 00:1A:2B:3C:4D:01", "First hop link-layer addresses."],
+            ["EtherType", "0x0800 (IPv4)", "Identifies upper-layer IPv4 protocol."],
+            ["Trailer", "4B FCS (CRC-32)", "Link error detection checksum."],
+            ["Wire Total", `${t.wireFrameBytes} B`, "Full Ethernet frame on the wire."]
+          ]
+        };
+
+        const rows = details[state.selectedLayer] || details.tcp;
+        dom.selectedLayerFields.innerHTML = rows.map(([k, v, desc]) => `
+          <div class="field-row-item">
+            <span class="mono" style="font-weight:600;color:var(--ink-primary);">${escapeHtml(k)}</span>
+            <span class="mono" style="font-weight:600;color:var(--accent-tcp);">${escapeHtml(v)}</span>
+            <span style="color:var(--ink-secondary);">${escapeHtml(desc)}</span>
+          </div>
+        `).join("");
+
+        dom.wireFrameStrip.innerHTML = [
+          `<div class="wire-seg eth"><b>Eth Hdr</b><br/>14B (0x0800)</div>`,
+          `<div class="wire-seg ip"><b>IPv4 Hdr</b><br/>20B (TTL 64)</div>`,
+          `<div class="wire-seg tcp"><b>TCP Hdr</b><br/>20B (${state.srcPort}→${state.dstPort})</div>`,
+          `<div class="wire-seg app"><b>App Data</b><br/>${t.payloadBytes}B Payload</div>`,
+          `<div class="wire-seg fcs"><b>FCS</b><br/>4B CRC-32</div>`
+        ].join("");
+      }
+
+      function renderCheckpoints(t) {
+        if (state.natEnabled) {
+          dom.natCheckpointText.innerHTML =
+            `<strong>SNAT/PAT Active at Router 1:</strong> Outbound source shifts from internal <code class="mono">${escapeHtml(state.srcIp)}:${state.srcPort}</code> to public gateway <code class="mono">${escapeHtml(t.activeSrcIp)}:${t.activeSrcPort}</code> while keeping destination <code class="mono">${escapeHtml(state.dstIp)}:${state.dstPort}</code>. Router 1 records the translation tuple so return packets can be reverse-translated back to Computer A.`;
+        } else {
+          dom.natCheckpointText.innerHTML =
+            `<strong>SNAT Disabled (End-to-End IP Preservation):</strong> Source IP <code class="mono">${escapeHtml(state.srcIp)}:${state.srcPort}</code> and destination IP <code class="mono">${escapeHtml(state.dstIp)}:${state.dstPort}</code> remain unchanged across routers unless NAT is enabled above.`;
+        }
+
+        dom.fwCheckpointText.innerHTML =
+          `<strong>Stateful Inspection &amp; ACLs:</strong> Firewalls evaluate 5-tuple (<code class="mono">TCP</code>, Src/Dst IP, Src/Dst Port <code class="mono">${state.srcPort}→${state.dstPort}</code>) and TCP state flags (<code class="mono">SYN</code> to open state table entry; <code class="mono">ACK/PSH</code> matched against established flow).`;
+      }
+
+      function renderHopInspector(t) {
+        const hops = [
+          {
+            label: "Comp A Egress",
+            srcMac: "A4:83:E7:10:01:50",
+            dstMac: "00:1A:2B:3C:4D:01",
+            srcIp: state.srcIp,
+            dstIp: state.dstIp,
+            ports: `${state.srcPort} → ${state.dstPort}`,
+            ttl: 64,
+            sum: "0x7A10",
+            macMut: true,
+            ttlMut: false,
+            note: "Originates packet with TTL=64 and addresses next-hop gateway MAC."
+          },
+          {
+            label: "L2 Switch",
+            srcMac: "A4:83:E7:10:01:50",
+            dstMac: "00:1A:2B:3C:4D:01",
+            srcIp: state.srcIp,
+            dstIp: state.dstIp,
+            ports: `${state.srcPort} → ${state.dstPort}`,
+            ttl: 64,
+            sum: "0x7A10",
+            macMut: false,
+            ttlMut: false,
+            note: "L2 switch forwards by MAC table; TTL, checksum, IP, and MACs remain identical."
+          },
+          {
+            label: "Router Hop 1",
+            srcMac: "00:1A:2B:3C:4D:02",
+            dstMac: "00:1A:2B:3C:4D:10",
+            srcIp: t.activeSrcIp,
+            dstIp: state.dstIp,
+            ports: `${t.activeSrcPort} → ${state.dstPort}`,
+            ttl: 63,
+            sum: "0x7B10",
+            macMut: true,
+            ttlMut: true,
+            note: "Router 1 decrements TTL 64→63, recalculates IP checksum, and rewrites L2 MACs for Hop 2."
+          },
+          {
+            label: "Router Hop 2",
+            srcMac: "00:1A:2B:3C:4D:11",
+            dstMac: "00:1A:2B:3C:4D:20",
+            srcIp: t.activeSrcIp,
+            dstIp: state.dstIp,
+            ports: `${t.activeSrcPort} → ${state.dstPort}`,
+            ttl: 62,
+            sum: "0x7C10",
+            macMut: true,
+            ttlMut: true,
+            note: "Router 2 decrements TTL 63→62, updates IP checksum, and rewrites L2 MACs toward destination edge."
+          },
+          {
+            label: "Dest Edge Rtr",
+            srcMac: "00:1A:2B:3C:4D:21",
+            dstMac: "B8:27:EB:98:10:25",
+            srcIp: t.activeSrcIp,
+            dstIp: state.dstIp,
+            ports: `${t.activeSrcPort} → ${state.dstPort}`,
+            ttl: 61,
+            sum: "0x7D10",
+            macMut: true,
+            ttlMut: true,
+            note: "Destination edge decrements TTL 62→61, updates IP checksum, and sets Dst MAC to Computer B."
+          }
+        ];
+
+        dom.hopSelectorBar.innerHTML = hops.map((h, i) => `
+          <button type="button" class="hop-btn${i === state.selectedHopIndex ? " active" : ""}" data-hop="${i}">${escapeHtml(h.label)}</button>
+        `).join("");
+
+        dom.hopSelectorBar.querySelectorAll(".hop-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.selectedHopIndex = parseInt(btn.getAttribute("data-hop"), 10) || 0;
+            renderAll();
+          });
+        });
+
+        const h = hops[state.selectedHopIndex] || hops[0];
+        dom.hopMutationPanel.innerHTML = `
+          <p style="font-size:0.84rem;color:var(--ink-secondary);margin-bottom:0.7rem;">${escapeHtml(h.note)}</p>
+          <div class="mutation-grid">
+            <div class="mut-box ${h.macMut ? "changed" : "invariant"}">
+              <span class="mut-label" style="color:${h.macMut ? "var(--accent-ip)" : "var(--accent-app)"};">
+                ${h.macMut ? "Ethernet MACs (Hop-Local)" : "Ethernet MACs (Unchanged)"}
+              </span>
+              <div class="mono" style="font-size:0.75rem;">Src: ${escapeHtml(h.srcMac)}</div>
+              <div class="mono" style="font-size:0.75rem;">Dst: ${escapeHtml(h.dstMac)}</div>
+            </div>
+            <div class="mut-box ${h.ttlMut ? "changed" : "invariant"}">
+              <span class="mut-label" style="color:${h.ttlMut ? "var(--accent-ip)" : "var(--accent-app)"};">
+                ${h.ttlMut ? "IPv4 TTL & Checksum (Updated)" : "IPv4 TTL & Checksum (Unchanged)"}
+              </span>
+              <div class="mono" style="font-size:0.75rem;">TTL: ${h.ttl}</div>
+              <div class="mono" style="font-size:0.75rem;">IP Checksum: ${escapeHtml(h.sum)}</div>
+            </div>
+            <div class="mut-box invariant">
+              <span class="mut-label" style="color:var(--accent-tcp);">IP &amp; TCP Port Tuple</span>
+              <div class="mono" style="font-size:0.75rem;">IP: ${escapeHtml(h.srcIp)} → ${escapeHtml(h.dstIp)}</div>
+              <div class="mono" style="font-size:0.75rem;">Ports: ${escapeHtml(h.ports)}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderChecklist() {
+        dom.checklistGrid.innerHTML = CHECKLIST.map((item) => {
+          const isChecked = state.checkedIds.has(item.id) ? " checked" : "";
+          return `
+            <label class="check-card" for="${item.id}">
+              <input id="${item.id}" type="checkbox"${isChecked} />
+              <div>
+                <div style="font-weight:700;font-size:0.84rem;margin-bottom:0.15rem;">${escapeHtml(item.title)}</div>
+                <div style="font-size:0.78rem;color:var(--ink-secondary);">${escapeHtml(item.body)}</div>
+              </div>
+            </label>
+          `;
+        }).join("");
+
+        CHECKLIST.forEach((item) => {
+          const cb = document.getElementById(item.id);
+          if (!cb) return;
+          cb.addEventListener("change", () => {
+            if (cb.checked) state.checkedIds.add(item.id);
+            else state.checkedIds.delete(item.id);
+          });
+        });
+      }
+
+      /* =====================================================================
+         5. PLAYBACK, CONTROLS & HELPERS
+         ===================================================================== */
+      function stopAutoPlay() {
+        state.playing = false;
+        if (playTimer !== null) {
+          clearInterval(playTimer);
+          playTimer = null;
+        }
+      }
+
+      function toggleAutoPlay() {
+        if (state.playing) {
+          stopAutoPlay();
+          renderAll();
+          return;
+        }
+        state.playing = true;
+        const maxStage = buildStages(getTelemetry()).length - 1;
+        if (state.stageIndex >= maxStage) {
+          state.stageIndex = 0;
+        }
+        renderAll();
+        playTimer = setInterval(() => {
+          const last = buildStages(getTelemetry()).length - 1;
+          if (state.stageIndex < last) {
+            state.stageIndex++;
+            renderAll();
+          } else {
+            stopAutoPlay();
+            renderAll();
+          }
+        }, 1350);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // Parameter inputs
+      dom.inpMessage.addEventListener("input", () => {
+        state.message = dom.inpMessage.value;
+        renderAll();
+      });
+      dom.inpSrcIp.addEventListener("input", () => {
+        state.srcIp = dom.inpSrcIp.value.trim() || DEFAULT_PARAMS.srcIp;
+        renderAll();
+      });
+      dom.inpDstIp.addEventListener("input", () => {
+        state.dstIp = dom.inpDstIp.value.trim() || DEFAULT_PARAMS.dstIp;
+        renderAll();
+      });
+      dom.inpSrcPort.addEventListener("input", () => {
+        const p = parseInt(dom.inpSrcPort.value, 10);
+        state.srcPort = Number.isFinite(p) && p > 0 && p <= 65535 ? p : DEFAULT_PARAMS.srcPort;
+        renderAll();
+      });
+      dom.inpDstPort.addEventListener("input", () => {
+        const p = parseInt(dom.inpDstPort.value, 10);
+        state.dstPort = Number.isFinite(p) && p > 0 && p <= 65535 ? p : DEFAULT_PARAMS.dstPort;
+        renderAll();
+      });
+      dom.chkNatEnabled.addEventListener("change", () => {
+        state.natEnabled = dom.chkNatEnabled.checked;
+        renderAll();
+      });
+
+      dom.btnResetDefaults.addEventListener("click", () => {
+        stopAutoPlay();
+        Object.assign(state, DEFAULT_PARAMS, { stageIndex: 0 });
+        dom.inpMessage.value = DEFAULT_PARAMS.message;
+        dom.inpSrcIp.value = DEFAULT_PARAMS.srcIp;
+        dom.inpDstIp.value = DEFAULT_PARAMS.dstIp;
+        dom.inpSrcPort.value = String(DEFAULT_PARAMS.srcPort);
+        dom.inpDstPort.value = String(DEFAULT_PARAMS.dstPort);
+        dom.chkNatEnabled.checked = DEFAULT_PARAMS.natEnabled;
+        renderAll();
+      });
+
+      // View mode buttons
+      dom.btnModeBoth.addEventListener("click", () => {
+        state.viewMode = "both";
+        renderAll();
+      });
+      dom.btnModeSim.addEventListener("click", () => {
+        state.viewMode = "sim";
+        renderAll();
+      });
+      dom.btnModeRef.addEventListener("click", () => {
+        state.viewMode = "ref";
+        renderAll();
+      });
+
+      // Step & Play buttons
+      dom.btnPrevStage.addEventListener("click", () => {
+        stopAutoPlay();
+        if (state.stageIndex > 0) {
+          state.stageIndex--;
+          renderAll();
+        }
+      });
+      dom.btnNextStage.addEventListener("click", () => {
+        stopAutoPlay();
+        const maxIdx = buildStages(getTelemetry()).length - 1;
+        if (state.stageIndex < maxIdx) {
+          state.stageIndex++;
+          renderAll();
+        }
+      });
+      dom.btnPlayToggle.addEventListener("click", toggleAutoPlay);
+
+      // Stack tabs
+      dom.tabEncap.addEventListener("click", () => {
+        state.stackDirection = "encap";
+        renderAll();
+      });
+      dom.tabDecap.addEventListener("click", () => {
+        state.stackDirection = "decap";
+        renderAll();
+      });
+
+      // Keyboard navigation
+      document.addEventListener("keydown", (e) => {
+        const tag = (e.target && e.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        const maxIdx = buildStages(getTelemetry()).length - 1;
+        if (e.key === "ArrowRight" && state.stageIndex < maxIdx) {
+          stopAutoPlay();
+          state.stageIndex++;
+          renderAll();
+        } else if (e.key === "ArrowLeft" && state.stageIndex > 0) {
+          stopAutoPlay();
+          state.stageIndex--;
+          renderAll();
+        }
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

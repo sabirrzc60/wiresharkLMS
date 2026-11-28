@@ -1,0 +1,2287 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TShark CLI Protocol Analysis Lab — 10-Scenario Terminal Workbench</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-paper: #FAF9F6;
+            --bg-card: #FFFFFF;
+            --bg-subtle: #F3F1EC;
+            --bg-muted: #E9E5DC;
+            --border-ink: #E4E0D8;
+            --border-strong: #C9C4B8;
+            --text-primary: #18181B;
+            --text-secondary: #4A4A52;
+            --text-muted: #71717A;
+            --accent-rust: #9B2C2C;
+            --accent-rust-dark: #742A2A;
+            --accent-rust-soft: #FDF2F2;
+            --accent-blue: #1D4ED8;
+
+            /* Terminal Dark Palette */
+            --term-bg: #121316;
+            --term-header: #1A1C21;
+            --term-border: #2A2D35;
+            --term-fg: #E4E6EB;
+            --term-muted: #8B92A0;
+            --term-green: #4ADE80;
+            --term-cyan: #38BDF8;
+            --term-amber: #FBBF24;
+            --term-red: #F87171;
+            --term-purple: #C084FC;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-paper);
+            color: var(--text-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C4C0B6;
+            border-radius: 4px;
+        }
+        .term-scroll::-webkit-scrollbar-thumb {
+            background: #333742;
+        }
+
+        /* Header */
+        .top-header {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-ink);
+            padding: 0.7rem 1.25rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.85rem;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .brand-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            background: var(--accent-rust-soft);
+            border: 1px solid #F5C2C2;
+            color: var(--accent-rust);
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .header-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .scenario-select {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.84rem;
+            font-weight: 500;
+            padding: 0.4rem 0.7rem;
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            background: var(--bg-paper);
+            color: var(--text-primary);
+            cursor: pointer;
+            max-width: 350px;
+        }
+
+        .progress-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-ink);
+            padding: 0.34rem 0.7rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.74rem;
+        }
+
+        .progress-track {
+            width: 80px;
+            height: 6px;
+            background: var(--bg-muted);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-rust);
+            transition: width 0.3s ease;
+        }
+
+        .btn {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 500;
+            padding: 0.4rem 0.75rem;
+            border-radius: 6px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: background 0.15s ease;
+        }
+
+        .btn:hover {
+            background: var(--bg-subtle);
+        }
+
+        .btn-rust {
+            background: var(--accent-rust);
+            border-color: var(--accent-rust);
+            color: #FFFFFF;
+        }
+
+        .btn-rust:hover {
+            background: var(--accent-rust-dark);
+        }
+
+        /* Scenario Strip */
+        .scenario-strip {
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-ink);
+            padding: 0.42rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            overflow-x: auto;
+        }
+
+        .scen-tab {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.71rem;
+            padding: 0.26rem 0.6rem;
+            border-radius: 5px;
+            border: 1px solid var(--border-ink);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            cursor: pointer;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .scen-tab:hover {
+            border-color: var(--border-strong);
+            color: var(--text-primary);
+        }
+
+        .scen-tab.active {
+            background: var(--text-primary);
+            color: #FFFFFF;
+            border-color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .scen-tab .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #D4D4D8;
+        }
+
+        .scen-tab.visited .dot {
+            background: #16A34A;
+        }
+
+        /* Main Split Layout */
+        .workbench-grid {
+            display: grid;
+            grid-template-columns: 440px 1fr;
+            flex: 1;
+            min-height: calc(100vh - 94px);
+        }
+
+        @media (max-width: 1120px) {
+            .workbench-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Left Manual & Walkthrough Sidebar */
+        .manual-panel {
+            background: var(--bg-card);
+            border-right: 1px solid var(--border-ink);
+            padding: 1.25rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+        }
+
+        .meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .ticket-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: var(--accent-rust);
+        }
+
+        .pcap-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-ink);
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            color: var(--text-secondary);
+        }
+
+        .case-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.42rem;
+            font-weight: 700;
+            line-height: 1.25;
+            color: var(--text-primary);
+        }
+
+        .section-heading {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.69rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+        }
+
+        .brief-text {
+            font-size: 0.86rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .step-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+        }
+
+        .step-card {
+            background: var(--bg-paper);
+            border: 1px solid var(--border-ink);
+            border-radius: 7px;
+            padding: 0.75rem 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .step-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .step-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .run-cmd-btn {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 0.22rem 0.55rem;
+            border-radius: 4px;
+            border: 1px solid #F5C2C2;
+            background: var(--accent-rust-soft);
+            color: var(--accent-rust);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.12s ease;
+        }
+
+        .run-cmd-btn:hover {
+            background: var(--accent-rust);
+            color: #FFFFFF;
+            border-color: var(--accent-rust);
+        }
+
+        .step-cmd-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.73rem;
+            background: #18191D;
+            color: #E4E6EB;
+            padding: 0.45rem 0.6rem;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .step-explain {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+
+        .takeaway-card {
+            background: var(--bg-subtle);
+            border-left: 3px solid var(--accent-rust);
+            border-radius: 0 6px 6px 0;
+            padding: 0.85rem 0.95rem;
+        }
+
+        .takeaway-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.3rem;
+        }
+
+        .takeaway-body {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+        }
+
+        /* Right Interactive Terminal Pane */
+        .terminal-pane {
+            background: var(--term-bg);
+            color: var(--term-fg);
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            height: calc(100vh - 94px);
+            position: sticky;
+            top: 94px;
+        }
+
+        @media (max-width: 1120px) {
+            .terminal-pane {
+                height: 640px;
+                position: static;
+            }
+        }
+
+        .term-topbar {
+            background: var(--term-header);
+            border-bottom: 1px solid var(--term-border);
+            padding: 0.55rem 0.9rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+        }
+
+        .term-dots {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .term-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .term-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.74rem;
+            color: var(--term-muted);
+            margin-left: 0.4rem;
+        }
+
+        .term-quick-bar {
+            background: #16181D;
+            border-bottom: 1px solid var(--term-border);
+            padding: 0.45rem 0.9rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .term-chip {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.69rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            background: #21242C;
+            border: 1px solid #323642;
+            color: #CBD5E1;
+            cursor: pointer;
+            transition: all 0.12s ease;
+        }
+
+        .term-chip:hover {
+            background: #2E323D;
+            border-color: var(--term-cyan);
+            color: #FFFFFF;
+        }
+
+        .term-output {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0.95rem 1.1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .out-block {
+            margin-bottom: 1.05rem;
+        }
+
+        .out-prompt-line {
+            color: var(--term-green);
+            margin-bottom: 0.3rem;
+        }
+
+        .out-prompt-cmd {
+            color: #FFFFFF;
+            font-weight: 500;
+        }
+
+        .out-table {
+            color: #E2E8F0;
+        }
+
+        .out-header {
+            color: var(--term-cyan);
+            font-weight: 600;
+        }
+
+        .out-warn {
+            color: var(--term-amber);
+        }
+
+        .out-err {
+            color: var(--term-red);
+        }
+
+        .out-c2s {
+            color: #FCA5A5;
+        }
+
+        .out-s2c {
+            color: #93C5FD;
+        }
+
+        .term-input-bar {
+            background: var(--term-header);
+            border-top: 1px solid var(--term-border);
+            padding: 0.65rem 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+        }
+
+        .prompt-prefix {
+            color: var(--term-green);
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        .term-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #FFFFFF;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            outline: none;
+            min-width: 0;
+        }
+
+        .term-hint-strip {
+            background: #0E0F12;
+            border-top: 1px solid var(--term-border);
+            padding: 0.3rem 0.95rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            color: var(--term-muted);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        /* Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(24, 24, 27, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 50;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-dialog {
+            background: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            width: 100%;
+            max-width: 820px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            padding: 0.9rem 1.2rem;
+            border-bottom: 1px solid var(--border-ink);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.22rem;
+            font-weight: 700;
+        }
+
+        .modal-body {
+            padding: 1.1rem 1.2rem;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 0.85rem;
+        }
+
+        .ref-card {
+            background: var(--bg-paper);
+            border: 1px solid var(--border-ink);
+            border-radius: 6px;
+            padding: 0.75rem;
+        }
+
+        .ref-card h4 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.73rem;
+            text-transform: uppercase;
+            color: var(--accent-rust);
+            margin-bottom: 0.45rem;
+        }
+
+        .ref-card ul {
+            list-style: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.32rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOP HEADER -->
+    <header class="top-header">
+        <div class="brand-group">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9B2C2C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 17 10 11 4 5"/>
+                <line x1="12" y1="19" x2="20" y2="19"/>
+            </svg>
+            <span class="brand-title">TShark CLI Protocol Analysis Lab</span>
+            <span class="brand-badge">Terminal Workbench</span>
+        </div>
+
+        <div class="header-controls">
+            <select id="scenario-dropdown" class="scenario-select" aria-label="Select Capture Scenario"></select>
+
+            <div class="progress-pill">
+                <span id="progress-text">1 / 10 Explored</span>
+                <div class="progress-track">
+                    <div id="progress-fill" class="progress-fill" style="width: 10%;"></div>
+                </div>
+            </div>
+
+            <button type="button" class="btn" id="open-ref-btn">Flag &amp; Field Reference</button>
+        </div>
+    </header>
+
+    <!-- SCENARIO TABS -->
+    <nav class="scenario-strip" id="scenario-strip" aria-label="Scenario Quick Tabs"></nav>
+
+    <!-- MAIN SPLIT WORKSPACE -->
+    <main class="workbench-grid">
+
+        <!-- LEFT: ARCHIVAL PAPER LAB GUIDE -->
+        <aside class="manual-panel">
+            <div class="meta-row">
+                <span class="ticket-code" id="guide-ticket">INC-2026-01</span>
+                <span class="pcap-badge" id="guide-pcap">capture_01_http.pcap</span>
+            </div>
+
+            <h1 class="case-title" id="guide-title">Scenario Title</h1>
+
+            <div>
+                <div class="section-heading">Incident Brief &amp; Objective</div>
+                <p class="brief-text" id="guide-brief"></p>
+            </div>
+
+            <div>
+                <div class="section-heading">Progressive TShark CLI Walkthrough</div>
+                <div class="step-list" id="guide-steps"></div>
+            </div>
+
+            <div class="takeaway-card">
+                <div class="takeaway-title">Protocol Mechanism &amp; Mitigation</div>
+                <p class="takeaway-body" id="guide-takeaway"></p>
+            </div>
+        </aside>
+
+        <!-- RIGHT: DARK TSHARK TERMINAL EMULATOR -->
+        <section class="terminal-pane" aria-label="Interactive TShark Terminal">
+            <div class="term-topbar">
+                <div class="term-dots">
+                    <span class="term-dot" style="background:#EF4444;"></span>
+                    <span class="term-dot" style="background:#F59E0B;"></span>
+                    <span class="term-dot" style="background:#10B981;"></span>
+                    <span class="term-title" id="term-window-title">analyst@soc-box:~/pcaps — tshark 4.4.1</span>
+                </div>
+                <div style="display:flex; gap:0.4rem;">
+                    <button type="button" class="term-chip" onclick="executeCommand('ls -lh')">ls</button>
+                    <button type="button" class="term-chip" onclick="executeCommand('fields')">fields</button>
+                    <button type="button" class="term-chip" onclick="executeCommand('help')">help</button>
+                    <button type="button" class="term-chip" onclick="clearTerminal()">clear</button>
+                </div>
+            </div>
+
+            <!-- Quick UNIX + TShark Modifier Chips -->
+            <div class="term-quick-bar" id="term-quick-bar"></div>
+
+            <!-- Scrollable Terminal Output -->
+            <div class="term-output term-scroll" id="term-output"></div>
+
+            <!-- Command Line Input -->
+            <div class="term-input-bar">
+                <span class="prompt-prefix">analyst@soc-box:~/pcaps$</span>
+                <input type="text" id="term-input" class="term-input" placeholder="Type tshark command (e.g., tshark -r capture_01_http.pcap -z io,phs)..." autocomplete="off" spellcheck="false">
+            </div>
+
+            <div class="term-hint-strip">
+                <span>Enter: Run • Up/Down: History • Tab: Autocomplete flags/fields</span>
+                <span id="term-active-file">Active PCAP: capture_01_http.pcap</span>
+            </div>
+        </section>
+    </main>
+
+    <!-- TSHARK FLAG & FIELD REFERENCE MODAL -->
+    <div class="modal-backdrop" id="ref-modal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 class="modal-title">TShark CLI Flags, Statistics &amp; Extraction Fields</h3>
+                <button type="button" class="btn" id="close-ref-btn">Close</button>
+            </div>
+            <div class="modal-body">
+                <div class="ref-card">
+                    <h4>Core CLI Switches</h4>
+                    <ul>
+                        <li>-r &lt;file&gt; : Read packets from pcap</li>
+                        <li>-Y "&lt;filter&gt;" : Display filter expression</li>
+                        <li>-c &lt;N&gt; : Stop after N matching packets</li>
+                        <li>-V : Verbose full protocol tree</li>
+                        <li>-x : Hex + ASCII wire dump</li>
+                        <li>-T fields : Output selected -e fields</li>
+                        <li>-e &lt;field&gt; : Extract specific field</li>
+                        <li>-E header=y : Print column header row</li>
+                        <li>-E separator=, : CSV/Tab/Space delimiter</li>
+                        <li>-E quote=d : Double-quote field values</li>
+                    </ul>
+                </div>
+                <div class="ref-card">
+                    <h4>Statistics &amp; Stream Flags (-z)</h4>
+                    <ul>
+                        <li>-z io,phs : Protocol Hierarchy Stats</li>
+                        <li>-z conv,ip : IP Endpoint Conversations</li>
+                        <li>-z conv,tcp : TCP Stream Conversations</li>
+                        <li>-z follow,tcp,ascii,0 : Reconstruct TCP 0</li>
+                        <li>-z follow,udp,ascii,0 : Reconstruct UDP 0</li>
+                    </ul>
+                    <h4 style="margin-top:0.75rem;">UNIX Pipeline Support</h4>
+                    <ul>
+                        <li>| grep &lt;pattern&gt; : Filter text lines</li>
+                        <li>| sort | uniq -c : Frequency count</li>
+                        <li>| head -n &lt;N&gt; : First N output lines</li>
+                        <li>| wc -l : Count matching lines</li>
+                    </ul>
+                </div>
+                <div class="ref-card">
+                    <h4>Protocol Extraction Fields (-e)</h4>
+                    <ul>
+                        <li>frame.number, frame.time_relative</li>
+                        <li>ip.src, ip.dst, tcp.srcport, tcp.dstport</li>
+                        <li>http.request.method, http.request.uri</li>
+                        <li>http.file_data, http.cookie</li>
+                        <li>sip.Method, sip.Status-Code, rtp.ssrc</li>
+                        <li>tls.handshake.extensions_server_name</li>
+                        <li>kerberos.CNameString, kerberos.SNameString</li>
+                        <li>ntlmssp.auth.username, smb2.filename</li>
+                        <li>ldap.name, ldap.simple, dns.qry.name</li>
+                        <li>telnet.data, arp.src.hw_mac</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           10 SCENARIO DATASETS WITH PACKETS, VERBOSE TREES, HEX & FIELD MAPPINGS
+           ========================================================================= */
+        const SCENARIOS = [
+            // ---------------------------------------------------------------------
+            // 01. HTTP CLEARTEXT LOGIN
+            // ---------------------------------------------------------------------
+            {
+                id: 'inc-01',
+                shortName: '01. HTTP Login',
+                ticket: 'INC-2026-01 • HTTP / TCP 80',
+                pcap: 'capture_01_http.pcap',
+                title: 'Cleartext HTTP Form Login & Session Cookie Extraction',
+                brief: 'Investigate unauthorized payroll portal access on 10.12.1.20 (portal.corp.local). Because the application communicates over unencrypted HTTP (TCP/80), TShark can extract submitted form credentials and issued session cookies directly from the packet stream.',
+                takeaway: 'Unencrypted HTTP exposes form parameters and session identifiers across intermediate network segments. Enforcing HTTPS (TLS 1.3) with HSTS and marking cookies Secure and HttpOnly prevents passive credential interception and session hijacking.',
+                quickChips: [
+                    'tshark -r capture_01_http.pcap -z io,phs',
+                    'tshark -r capture_01_http.pcap -Y "http.request.method == POST"',
+                    'tshark -r capture_01_http.pcap -Y "http" -T fields -E header=y -e frame.number -e ip.src -e http.request.uri -e http.file_data -e http.cookie',
+                    'tshark -r capture_01_http.pcap -z follow,tcp,ascii,1'
+                ],
+                steps: [
+                    {
+                        label: 'Step 1: Survey Protocol Hierarchy',
+                        cmd: 'tshark -r capture_01_http.pcap -z io,phs',
+                        explain: 'Summarizes protocol distribution across the capture to confirm HTTP traffic presence.'
+                    },
+                    {
+                        label: 'Step 2: Isolate HTTP POST Submissions',
+                        cmd: 'tshark -r capture_01_http.pcap -Y "http.request.method == POST"',
+                        explain: 'Filters packets to display only HTTP POST form submissions.'
+                    },
+                    {
+                        label: 'Step 3: Extract Credentials & Session Cookies (-T fields)',
+                        cmd: 'tshark -r capture_01_http.pcap -Y "http" -T fields -E header=y -E separator=, -e frame.number -e http.request.method -e http.request.uri -e http.file_data -e http.cookie',
+                        explain: 'Extracts exact URI, URL-encoded POST body, and Set-Cookie values into clean CSV columns.'
+                    },
+                    {
+                        label: 'Step 4: Reconstruct Full TCP Stream',
+                        cmd: 'tshark -r capture_01_http.pcap -z follow,tcp,ascii,1',
+                        explain: 'Stitches client requests and server responses in TCP stream 1 into a readable transcript.'
+                    }
+                ],
+                packets: [
+                    {
+                        no: 1, time: 0.000000, src: '10.12.4.55', dst: '10.12.1.2', proto: 'DNS', len: 74,
+                        info: 'Standard query 0x1b42 A portal.corp.local', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '10.12.4.55', 'ip.dst': '10.12.1.2', 'udp.srcport': 53112, 'udp.dstport': 53, 'dns.qry.name': 'portal.corp.local', 'dns.qry.type': 'A' },
+                        hex: '00 1a 2b 3c 4d 01 a4 83 e7 10 22 33 08 00 45 00 00 3c 1b 42 40 00 40 11 91 a0 0a 0c 04 37 0a 0c 01 02 cf 78 00 35 00 28 00 00 1b 42 01 00 00 01 00 00 00 00 00 00 06 70 6f 72 74 61 6c 04 63 6f 72 70 05 6c 6f 63 61 6c 00 00 01 00 01',
+                        verbose: 'Frame 1: 74 bytes on wire\nEthernet II, Src: a4:83:e7:10:22:33, Dst: 00:1a:2b:3c:4d:01\nInternet Protocol Version 4, Src: 10.12.4.55, Dst: 10.12.1.2\nUser Datagram Protocol, Src Port: 53112, Dst Port: 53\nDomain Name System (query)\n    Transaction ID: 0x1b42\n    Queries: portal.corp.local: type A, class IN'
+                    },
+                    {
+                        no: 2, time: 0.002100, src: '10.12.1.2', dst: '10.12.4.55', proto: 'DNS', len: 90,
+                        info: 'Standard query response 0x1b42 A portal.corp.local A 10.12.1.20', stream: 0, dir: 's2c',
+                        fields: { 'ip.src': '10.12.1.2', 'ip.dst': '10.12.4.55', 'udp.srcport': 53, 'udp.dstport': 53112, 'dns.qry.name': 'portal.corp.local', 'dns.qry.type': 'A' },
+                        hex: 'a4 83 e7 10 22 33 00 1a 2b 3c 4d 01 08 00 45 00 00 4c 1b 43 40 00 40 11 91 8f 0a 0c 01 02 0a 0c 04 37 00 35 cf 78 00 38 00 00 1b 42 81 80 00 01 00 01 00 00 00 00 0a 0c 01 14',
+                        verbose: 'Frame 2: 90 bytes on wire\nDomain Name System (response)\n    Answers: portal.corp.local: type A, addr 10.12.1.20'
+                    },
+                    {
+                        no: 3, time: 0.004000, src: '10.12.4.55', dst: '10.12.1.20', proto: 'TCP', len: 66,
+                        info: '49810 → 80 [SYN] Seq=0 Win=65535 Len=0', stream: 1, dir: 'c2s',
+                        fields: { 'ip.src': '10.12.4.55', 'ip.dst': '10.12.1.20', 'tcp.srcport': 49810, 'tcp.dstport': 80 },
+                        hex: '00 1a 2b 3c 4d 01 a4 83 e7 10 22 33 08 00 45 00 00 34 10 01 40 00 40 06 9c d4 0a 0c 04 37 0a 0c 01 14 c2 92 00 50 00 00 00 00 00 00 00 00 80 02 ff ff 00 00 00 00',
+                        verbose: 'Frame 3: 66 bytes on wire\nTransmission Control Protocol, Src Port: 49810, Dst Port: 80, Seq: 0, Len: 0\n    Flags: 0x002 (SYN)'
+                    },
+                    {
+                        no: 4, time: 0.005400, src: '10.12.1.20', dst: '10.12.4.55', proto: 'TCP', len: 66,
+                        info: '80 → 49810 [SYN, ACK] Seq=0 Ack=1 Win=65535 Len=0', stream: 1, dir: 's2c',
+                        fields: { 'ip.src': '10.12.1.20', 'ip.dst': '10.12.4.55', 'tcp.srcport': 80, 'tcp.dstport': 49810 },
+                        hex: 'a4 83 e7 10 22 33 00 1a 2b 3c 4d 01 08 00 45 00 00 34 10 02 40 00 40 06 9c d3 0a 0c 01 14 0a 0c 04 37 00 50 c2 92 00 00 00 00 00 00 00 01 80 12 ff ff 00 00 00 00',
+                        verbose: 'Frame 4: 66 bytes on wire\nTransmission Control Protocol, Src Port: 80, Dst Port: 49810, Seq: 0, Ack: 1\n    Flags: 0x012 (SYN, ACK)'
+                    },
+                    {
+                        no: 5, time: 0.005600, src: '10.12.4.55', dst: '10.12.1.20', proto: 'TCP', len: 54,
+                        info: '49810 → 80 [ACK] Seq=1 Ack=1 Win=65535 Len=0', stream: 1, dir: 'c2s',
+                        fields: { 'ip.src': '10.12.4.55', 'ip.dst': '10.12.1.20', 'tcp.srcport': 49810, 'tcp.dstport': 80 },
+                        hex: '00 1a 2b 3c 4d 01 a4 83 e7 10 22 33 08 00 45 00 00 28 10 03 40 00 40 06 9c de 0a 0c 04 37 0a 0c 01 14 c2 92 00 50 00 00 00 01 00 00 00 01 50 10 ff ff 00 00 00 00',
+                        verbose: 'Frame 5: 54 bytes on wire\nTransmission Control Protocol, Src Port: 49810, Dst Port: 80, Seq: 1, Ack: 1\n    Flags: 0x010 (ACK)'
+                    },
+                    {
+                        no: 6, time: 0.006200, src: '10.12.4.55', dst: '10.12.1.20', proto: 'HTTP', len: 125,
+                        info: 'GET /login HTTP/1.1', stream: 1, dir: 'c2s',
+                        streamPayload: 'GET /login HTTP/1.1\r\nHost: portal.corp.local\r\nUser-Agent: Mozilla/5.0\r\n\r\n',
+                        fields: { 'ip.src': '10.12.4.55', 'ip.dst': '10.12.1.20', 'tcp.srcport': 49810, 'tcp.dstport': 80, 'http.request.method': 'GET', 'http.request.uri': '/login' },
+                        hex: '00 1a 2b 3c 4d 01 a4 83 e7 10 22 33 08 00 45 00 00 6f 10 04 40 00 40 06 9c 96 0a 0c 04 37 0a 0c 01 14 c2 92 00 50 00 00 00 01 00 00 00 01 50 18 ff ff 00 00 00 00 47 45 54 20 2f 6c 6f 67 69 6e 20 48 54 54 50 2f 31 2e 31 0d 0a',
+                        verbose: 'Frame 6: 125 bytes on wire\nHypertext Transfer Protocol\n    GET /login HTTP/1.1\n    Host: portal.corp.local'
+                    },
+                    {
+                        no: 7, time: 1.421000, src: '10.12.4.55', dst: '10.12.1.20', proto: 'HTTP', len: 221,
+                        info: 'POST /auth/login HTTP/1.1 (application/x-www-form-urlencoded)', stream: 1, dir: 'c2s',
+                        streamPayload: 'POST /auth/login HTTP/1.1\r\nHost: portal.corp.local\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 45\r\n\r\nusername=m.vance&password=Winter2026!ChangeMe',
+                        fields: { 'ip.src': '10.12.4.55', 'ip.dst': '10.12.1.20', 'tcp.srcport': 49810, 'tcp.dstport': 80, 'http.request.method': 'POST', 'http.request.uri': '/auth/login', 'http.file_data': 'username=m.vance&password=Winter2026!ChangeMe' },
+                        hex: '00 1a 2b 3c 4d 01 a4 83 e7 10 22 33 08 00 45 00 00 cf 10 05 40 00 40 06 9c 35 0a 0c 04 37 0a 0c 01 14 c2 92 00 50 00 00 00 48 00 00 00 01 50 18 ff ff 00 00 00 00 50 4f 53 54 20 2f 61 75 74 68 2f 6c 6f 67 69 6e 20 48 54 54 50 2f 31 2e 31 0d 0a 75 73 65 72 6e 61 6d 65 3d 6d 2e 76 61 6e 63 65 26 70 61 73 73 77 6f 72 64 3d 57 69 6e 74 65 72 32 30 32 36 21 43 68 61 6e 67 65 4d 65',
+                        verbose: 'Frame 7: 221 bytes on wire\nHypertext Transfer Protocol\n    POST /auth/login HTTP/1.1\n    Host: portal.corp.local\n    Content-Type: application/x-www-form-urlencoded\nHTML Form URL Encoded: application/x-www-form-urlencoded\n    Form item: "username" = "m.vance"\n    Form item: "password" = "Winter2026!ChangeMe"'
+                    },
+                    {
+                        no: 8, time: 1.448000, src: '10.12.1.20', dst: '10.12.4.55', proto: 'HTTP', len: 164,
+                        info: 'HTTP/1.1 302 Found (Set-Cookie: session_id=sess_99481a7f2b)', stream: 1, dir: 's2c',
+                        streamPayload: 'HTTP/1.1 302 Found\r\nLocation: /dashboard\r\nSet-Cookie: session_id=sess_99481a7f2b; Path=/\r\nContent-Length: 0\r\n\r\n',
+                        fields: { 'ip.src': '10.12.1.20', 'ip.dst': '10.12.4.55', 'tcp.srcport': 80, 'tcp.dstport': 49810, 'http.cookie': 'session_id=sess_99481a7f2b' },
+                        hex: 'a4 83 e7 10 22 33 00 1a 2b 3c 4d 01 08 00 45 00 00 96 10 06 40 00 40 06 9c 6d 0a 0c 01 14 0a 0c 04 37 00 50 c2 92 00 00 00 01 00 00 00 ef 50 18 ff ff 00 00 00 00 48 54 54 50 2f 31 2e 31 20 33 30 32 20 46 6f 75 6e 64 0d 0a 53 65 74 2d 43 6f 6f 6b 69 65 3a 20 73 65 73 73 69 6f 6e 5f 69 64 3d 73 65 73 73 5f 39 39 34 38 31 61 37 66 32 62',
+                        verbose: 'Frame 8: 164 bytes on wire\nHypertext Transfer Protocol\n    HTTP/1.1 302 Found\n    Set-Cookie: session_id=sess_99481a7f2b; Path=/'
+                    },
+                    {
+                        no: 9, time: 1.461200, src: '10.12.4.55', dst: '10.12.1.20', proto: 'HTTP', len: 144,
+                        info: 'GET /admin/export.csv HTTP/1.1', stream: 1, dir: 'c2s',
+                        streamPayload: 'GET /admin/export.csv HTTP/1.1\r\nHost: portal.corp.local\r\nCookie: session_id=sess_99481a7f2b\r\n\r\n',
+                        fields: { 'ip.src': '10.12.4.55', 'ip.dst': '10.12.1.20', 'tcp.srcport': 49810, 'tcp.dstport': 80, 'http.request.method': 'GET', 'http.request.uri': '/admin/export.csv', 'http.cookie': 'session_id=sess_99481a7f2b' },
+                        hex: '00 1a 2b 3c 4d 01 a4 83 e7 10 22 33 08 00 45 00 00 82 10 07 40 00 40 06 9c 80 0a 0c 04 37 0a 0c 01 14 c2 92 00 50 00 00 00 ef 00 00 00 6f 50 18 ff ff 00 00 00 00 47 45 54 20 2f 61 64 6d 69 6e 2f 65 78 70 6f 72 74 2e 63 73 76',
+                        verbose: 'Frame 9: 144 bytes on wire\nHypertext Transfer Protocol\n    GET /admin/export.csv HTTP/1.1\n    Cookie: session_id=sess_99481a7f2b'
+                    }
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // 02. SIP & RTP VOIP CAPTURE
+            // ---------------------------------------------------------------------
+            {
+                id: 'inc-02',
+                shortName: '02. SIP / RTP VoIP',
+                ticket: 'INC-2026-02 • SIP & RTP / UDP',
+                pcap: 'capture_02_sip_rtp.pcap',
+                title: 'VoIP Call Signaling (SIP) & RTP Audio Media Analysis',
+                brief: 'Audit a VoIP session between caller extension 1042 (10.20.4.15) and helpdesk extension 2088 (10.20.4.99) brokered by PBX 10.20.1.10. Verify SIP call setup codes, SDP audio port negotiation, and bidirectional G.711 RTP media packets.',
+                takeaway: 'SIP manages call signaling on UDP/TCP 5060 while voice audio travels separately over dynamic high UDP ports via RTP. Deploying SIPS (TLS) and SRTP encrypts both signaling metadata and voice payloads, while disabling buggy router SIP ALGs prevents one-way audio faults.',
+                quickChips: [
+                    'tshark -r capture_02_sip_rtp.pcap -z io,phs',
+                    'tshark -r capture_02_sip_rtp.pcap -Y "sip"',
+                    'tshark -r capture_02_sip_rtp.pcap -Y "sip || rtp" -T fields -E header=y -e frame.number -e ip.src -e ip.dst -e sip.Method -e sip.Status-Code -e rtp.ssrc',
+                    'tshark -r capture_02_sip_rtp.pcap -z follow,udp,ascii,0'
+                ],
+                steps: [
+                    {
+                        label: 'Step 1: List All SIP Signaling Transactions',
+                        cmd: 'tshark -r capture_02_sip_rtp.pcap -Y "sip"',
+                        explain: 'Filters out media frames to isolate INVITE, 100 Trying, 180 Ringing, 200 OK, ACK, and BYE.'
+                    },
+                    {
+                        label: 'Step 2: Inspect SDP Audio Port in INVITE (-V)',
+                        cmd: 'tshark -r capture_02_sip_rtp.pcap -Y "sip.Method == INVITE" -V',
+                        explain: 'Displays the verbose SIP/SDP tree revealing negotiated media port m=audio 16400 RTP/AVP 0.'
+                    },
+                    {
+                        label: 'Step 3: Extract SIP Methods, Status Codes & RTP SSRCs',
+                        cmd: 'tshark -r capture_02_sip_rtp.pcap -T fields -E header=y -e frame.number -e ip.src -e ip.dst -e sip.Method -e sip.Status-Code -e rtp.ssrc',
+                        explain: 'Tabulates both signaling methods and RTP Synchronization Source (SSRC) stream identifiers.'
+                    },
+                    {
+                        label: 'Step 4: Reconstruct Full SIP Signaling Dialog',
+                        cmd: 'tshark -r capture_02_sip_rtp.pcap -z follow,udp,ascii,0',
+                        explain: 'Outputs the complete SIP/SDP text headers exchanged on UDP stream 0.'
+                    }
+                ],
+                packets: [
+                    {
+                        no: 1, time: 0.000000, src: '10.20.4.15', dst: '10.20.1.10', proto: 'SIP', len: 262,
+                        info: 'Request: INVITE sip:2088@10.20.1.10 | with session description', stream: 0, dir: 'c2s',
+                        streamPayload: 'INVITE sip:2088@10.20.1.10 SIP/2.0\r\nFrom: "Desk 1042" <sip:1042@10.20.1.10>;tag=a19f\r\nTo: <sip:2088@10.20.1.10>\r\nCall-ID: 88412-voip@10.20.4.15\r\nContent-Type: application/sdp\r\n\r\nv=0\r\nc=IN IP4 10.20.4.15\r\nm=audio 16400 RTP/AVP 0\r\na=rtpmap:0 PCMU/8000\r\n\r\n',
+                        fields: { 'ip.src': '10.20.4.15', 'ip.dst': '10.20.1.10', 'udp.srcport': 5060, 'udp.dstport': 5060, 'sip.Method': 'INVITE', 'sip.Call-ID': '88412-voip@10.20.4.15' },
+                        hex: '00 1a 2b 3c 4d 02 a4 83 e7 20 04 0f 08 00 45 00 00 f8 20 01 40 00 40 11 7a 10 0a 14 04 0f 0a 14 01 0a 13 c4 13 c4 00 e4 00 00 49 4e 56 49 54 45 20 73 69 70 3a 32 30 38 38 40 31 30 2e 32 30 2e 31 2e 31 30 20 53 49 50 2f 32 2e 30',
+                        verbose: 'Frame 1: 262 bytes on wire\nSession Initiation Protocol (INVITE)\n    Request-Line: INVITE sip:2088@10.20.1.10 SIP/2.0\n    From: "Desk 1042" <sip:1042@10.20.1.10>;tag=a19f\n    To: <sip:2088@10.20.1.10>\n    Call-ID: 88412-voip@10.20.4.15\n    Session Description Protocol (SDP)\n        Connection Information (c): IN IP4 10.20.4.15\n        Media Description (m): audio 16400 RTP/AVP 0 (G.711 PCMU)'
+                    },
+                    {
+                        no: 2, time: 0.003200, src: '10.20.1.10', dst: '10.20.4.15', proto: 'SIP', len: 108,
+                        info: 'Status: 100 Trying', stream: 0, dir: 's2c',
+                        streamPayload: 'SIP/2.0 100 Trying\r\nCall-ID: 88412-voip@10.20.4.15\r\nContent-Length: 0\r\n\r\n',
+                        fields: { 'ip.src': '10.20.1.10', 'ip.dst': '10.20.4.15', 'udp.srcport': 5060, 'udp.dstport': 5060, 'sip.Status-Code': 100, 'sip.Call-ID': '88412-voip@10.20.4.15' },
+                        hex: 'a4 83 e7 20 04 0f 00 1a 2b 3c 4d 02 08 00 45 00 00 5e 20 02 40 00 40 11 7a a9 0a 14 01 0a 0a 14 04 0f 13 c4 13 c4 00 4a 00 00 53 49 50 2f 32 2e 30 20 31 30 30 20 54 72 79 69 6e 67',
+                        verbose: 'Frame 2: 108 bytes on wire\nSession Initiation Protocol (100)\n    Status-Line: SIP/2.0 100 Trying'
+                    },
+                    {
+                        no: 3, time: 0.041000, src: '10.20.1.10', dst: '10.20.4.15', proto: 'SIP', len: 109,
+                        info: 'Status: 180 Ringing', stream: 0, dir: 's2c',
+                        streamPayload: 'SIP/2.0 180 Ringing\r\nCall-ID: 88412-voip@10.20.4.15\r\nContent-Length: 0\r\n\r\n',
+                        fields: { 'ip.src': '10.20.1.10', 'ip.dst': '10.20.4.15', 'udp.srcport': 5060, 'udp.dstport': 5060, 'sip.Status-Code': 180, 'sip.Call-ID': '88412-voip@10.20.4.15' },
+                        hex: 'a4 83 e7 20 04 0f 00 1a 2b 3c 4d 02 08 00 45 00 00 5f 20 03 40 00 40 11 7a a7 0a 14 01 0a 0a 14 04 0f 13 c4 13 c4 00 4b 00 00 53 49 50 2f 32 2e 30 20 31 38 30 20 52 69 6e 67 69 6e 67',
+                        verbose: 'Frame 3: 109 bytes on wire\nSession Initiation Protocol (180)\n    Status-Line: SIP/2.0 180 Ringing'
+                    },
+                    {
+                        no: 4, time: 1.850000, src: '10.20.1.10', dst: '10.20.4.15', proto: 'SIP', len: 175,
+                        info: 'Status: 200 OK | with session description', stream: 0, dir: 's2c',
+                        streamPayload: 'SIP/2.0 200 OK\r\nCall-ID: 88412-voip@10.20.4.15\r\nContent-Type: application/sdp\r\n\r\nv=0\r\nc=IN IP4 10.20.4.99\r\nm=audio 18200 RTP/AVP 0\r\n\r\n',
+                        fields: { 'ip.src': '10.20.1.10', 'ip.dst': '10.20.4.15', 'udp.srcport': 5060, 'udp.dstport': 5060, 'sip.Status-Code': 200, 'sip.Call-ID': '88412-voip@10.20.4.15' },
+                        hex: 'a4 83 e7 20 04 0f 00 1a 2b 3c 4d 02 08 00 45 00 00 a1 20 04 40 00 40 11 7a 64 0a 14 01 0a 0a 14 04 0f 13 c4 13 c4 00 8d 00 00 53 49 50 2f 32 2e 30 20 32 30 30 20 4f 4b',
+                        verbose: 'Frame 4: 175 bytes on wire\nSession Initiation Protocol (200)\n    Status-Line: SIP/2.0 200 OK\n    Media Description (m): audio 18200 RTP/AVP 0'
+                    },
+                    {
+                        no: 5, time: 1.852000, src: '10.20.4.15', dst: '10.20.1.10', proto: 'SIP', len: 112,
+                        info: 'Request: ACK sip:2088@10.20.4.99:5060', stream: 0, dir: 'c2s',
+                        streamPayload: 'ACK sip:2088@10.20.4.99:5060 SIP/2.0\r\nCall-ID: 88412-voip@10.20.4.15\r\n\r\n',
+                        fields: { 'ip.src': '10.20.4.15', 'ip.dst': '10.20.1.10', 'udp.srcport': 5060, 'udp.dstport': 5060, 'sip.Method': 'ACK', 'sip.Call-ID': '88412-voip@10.20.4.15' },
+                        hex: '00 1a 2b 3c 4d 02 a4 83 e7 20 04 0f 08 00 45 00 00 62 20 05 40 00 40 11 7a a2 0a 14 04 0f 0a 14 01 0a 13 c4 13 c4 00 4e 00 00 41 43 4b 20 73 69 70 3a 32 30 38 38',
+                        verbose: 'Frame 5: 112 bytes on wire\nSession Initiation Protocol (ACK)\n    Request-Line: ACK sip:2088@10.20.4.99:5060 SIP/2.0'
+                    },
+                    {
+                        no: 6, time: 1.872000, src: '10.20.4.15', dst: '10.20.4.99', proto: 'RTP', len: 214,
+                        info: 'PT=ITU-T G.711 PCMU, SSRC=0x4E112233, Seq=1001, Time=160', stream: 1, dir: 'c2s',
+                        streamPayload: '[RTP Audio Frame SSRC=0x4E112233 Seq=1001 G.711 PCMU 160B]\n',
+                        fields: { 'ip.src': '10.20.4.15', 'ip.dst': '10.20.4.99', 'udp.srcport': 16400, 'udp.dstport': 18200, 'rtp.ssrc': '0x4e112233' },
+                        hex: 'a4 83 e7 20 04 63 a4 83 e7 20 04 0f 08 00 45 00 00 c8 20 06 40 00 40 11 79 e4 0a 14 04 0f 0a 14 04 63 40 10 47 18 00 b4 00 00 80 00 03 e9 00 00 00 a0 4e 11 22 33',
+                        verbose: 'Frame 6: 214 bytes on wire\nReal-Time Transport Protocol\n    Payload type: ITU-T G.711 PCMU (0)\n    Sequence number: 1001\n    Synchronization Source identifier: 0x4e112233'
+                    },
+                    {
+                        no: 7, time: 1.892000, src: '10.20.4.99', dst: '10.20.4.15', proto: 'RTP', len: 214,
+                        info: 'PT=ITU-T G.711 PCMU, SSRC=0x9A776655, Seq=401, Time=160', stream: 1, dir: 's2c',
+                        streamPayload: '[RTP Audio Frame SSRC=0x9A776655 Seq=401 G.711 PCMU 160B]\n',
+                        fields: { 'ip.src': '10.20.4.99', 'ip.dst': '10.20.4.15', 'udp.srcport': 18200, 'udp.dstport': 16400, 'rtp.ssrc': '0x9a776655' },
+                        hex: 'a4 83 e7 20 04 0f a4 83 e7 20 04 63 08 00 45 00 00 c8 20 07 40 00 40 11 79 e3 0a 14 04 63 0a 14 04 0f 47 18 40 10 00 b4 00 00 80 00 01 91 00 00 00 a0 9a 77 66 55',
+                        verbose: 'Frame 7: 214 bytes on wire\nReal-Time Transport Protocol\n    Payload type: ITU-T G.711 PCMU (0)\n    Sequence number: 401\n    Synchronization Source identifier: 0x9a776655'
+                    },
+                    {
+                        no: 8, time: 5.120000, src: '10.20.4.15', dst: '10.20.1.10', proto: 'SIP', len: 112,
+                        info: 'Request: BYE sip:2088@10.20.4.99:5060', stream: 0, dir: 'c2s',
+                        streamPayload: 'BYE sip:2088@10.20.4.99:5060 SIP/2.0\r\nCall-ID: 88412-voip@10.20.4.15\r\n\r\n',
+                        fields: { 'ip.src': '10.20.4.15', 'ip.dst': '10.20.1.10', 'udp.srcport': 5060, 'udp.dstport': 5060, 'sip.Method': 'BYE', 'sip.Call-ID': '88412-voip@10.20.4.15' },
+                        hex: '00 1a 2b 3c 4d 02 a4 83 e7 20 04 0f 08 00 45 00 00 62 20 08 40 00 40 11 7a 9f 0a 14 04 0f 0a 14 01 0a 13 c4 13 c4 00 4e 00 00 42 59 45 20 73 69 70 3a 32 30 38 38',
+                        verbose: 'Frame 8: 112 bytes on wire\nSession Initiation Protocol (BYE)\n    Request-Line: BYE sip:2088@10.20.4.99:5060 SIP/2.0'
+                    }
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // 03. TLS 1.3 HANDSHAKE & SNI
+            // ---------------------------------------------------------------------
+            {
+                id: 'inc-03',
+                shortName: '03. TLS 1.3 SNI',
+                ticket: 'INC-2026-03 • TLSv1.3 / TCP 443',
+                pcap: 'capture_03_tls_sni.pcap',
+                title: 'TLS 1.3 Handshake SNI Extraction & Alert Triage',
+                brief: 'Workstation 192.168.10.54 initiated encrypted TLS 1.3 sessions to suspicious external infrastructure on port 443. Extract unencrypted Server Name Indication (SNI) hostnames from Client Hello handshakes and diagnose why the secondary connection terminated with a fatal TLS alert.',
+                takeaway: 'While TLS 1.3 encrypts certificates and application payloads, the Client Hello SNI extension remains visible in cleartext unless Encrypted Client Hello (ECH) is active. Security gateways inspect SNI hostnames and TLS alert codes to block command-and-control domains and detect certificate validation failures.',
+                quickChips: [
+                    'tshark -r capture_03_tls_sni.pcap -Y "tls.handshake.type == 1"',
+                    'tshark -r capture_03_tls_sni.pcap -Y "tls.handshake.type == 1" -T fields -E header=y -e frame.number -e ip.dst -e tls.handshake.extensions_server_name',
+                    'tshark -r capture_03_tls_sni.pcap -Y "tls.alert_message.desc" -T fields -E header=y -e frame.number -e ip.dst -e tls.alert_message.desc',
+                    'tshark -r capture_03_tls_sni.pcap -Y "frame.number == 4" -V'
+                ],
+                steps: [
+                    {
+                        label: 'Step 1: Filter TLS Client Hello Handshakes',
+                        cmd: 'tshark -r capture_03_tls_sni.pcap -Y "tls.handshake.type == 1"',
+                        explain: 'Isolates outbound TLS Client Hello messages where SNI extensions are transmitted.'
+                    },
+                    {
+                        label: 'Step 2: Extract Destination IPs & SNI Hostnames',
+                        cmd: 'tshark -r capture_03_tls_sni.pcap -Y "tls.handshake.type == 1" -T fields -E header=y -e frame.number -e ip.dst -e tls.handshake.extensions_server_name',
+                        explain: 'Extracts the exact Server Name Indication domain names requested by the endpoint.'
+                    },
+                    {
+                        label: 'Step 3: Inspect Negotiated Cipher Suite (-V)',
+                        cmd: 'tshark -r capture_03_tls_sni.pcap -Y "frame.number == 5" -V',
+                        explain: 'Reads the Server Hello handshake confirming TLS_AES_256_GCM_SHA384 selection.'
+                    },
+                    {
+                        label: 'Step 4: Identify Fatal TLS Alert Reason',
+                        cmd: 'tshark -r capture_03_tls_sni.pcap -Y "tls.alert_message.desc" -T fields -E header=y -e frame.number -e ip.dst -e tls.alert_message.desc',
+                        explain: 'Reveals why the backup TLS connection aborted (Unknown CA).'
+                    }
+                ],
+                packets: [
+                    {
+                        no: 1, time: 0.000000, src: '192.168.10.54', dst: '185.220.101.44', proto: 'TCP', len: 66,
+                        info: '55210 → 443 [SYN] Seq=0 Win=65535 Len=0', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '192.168.10.54', 'ip.dst': '185.220.101.44', 'tcp.srcport': 55210, 'tcp.dstport': 443 },
+                        hex: '00 1a 2b 3c 4d 03 a4 83 e7 10 36 01 08 00 45 00 00 34 30 01 40 00 40 06 11 22 c0 a8 0a 36 b9 dc 65 2c d7 aa 01 bb 00 00 00 00 00 00 00 00 80 02 ff ff 00 00 00 00',
+                        verbose: 'Frame 1: 66 bytes on wire\nTransmission Control Protocol, Src Port: 55210, Dst Port: 443, Flags: SYN'
+                    },
+                    {
+                        no: 2, time: 0.031000, src: '185.220.101.44', dst: '192.168.10.54', proto: 'TCP', len: 66,
+                        info: '443 → 55210 [SYN, ACK] Seq=0 Ack=1 Win=65535 Len=0', stream: 0, dir: 's2c',
+                        fields: { 'ip.src': '185.220.101.44', 'ip.dst': '192.168.10.54', 'tcp.srcport': 443, 'tcp.dstport': 55210 },
+                        hex: 'a4 83 e7 10 36 01 00 1a 2b 3c 4d 03 08 00 45 00 00 34 30 02 40 00 35 06 1c 21 b9 dc 65 2c c0 a8 0a 36 01 bb d7 aa 00 00 00 00 00 00 00 01 80 12 ff ff 00 00 00 00',
+                        verbose: 'Frame 2: 66 bytes on wire\nTransmission Control Protocol, Src Port: 443, Dst Port: 55210, Flags: SYN, ACK'
+                    },
+                    {
+                        no: 3, time: 0.031200, src: '192.168.10.54', dst: '185.220.101.44', proto: 'TCP', len: 54,
+                        info: '55210 → 443 [ACK] Seq=1 Ack=1 Win=65535 Len=0', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '192.168.10.54', 'ip.dst': '185.220.101.44', 'tcp.srcport': 55210, 'tcp.dstport': 443 },
+                        hex: '00 1a 2b 3c 4d 03 a4 83 e7 10 36 01 08 00 45 00 00 28 30 03 40 00 40 06 11 2c c0 a8 0a 36 b9 dc 65 2c d7 aa 01 bb 00 00 00 01 00 00 00 01 50 10 ff ff 00 00 00 00',
+                        verbose: 'Frame 3: 54 bytes on wire\nTransmission Control Protocol, Src Port: 55210, Dst Port: 443, Flags: ACK'
+                    },
+                    {
+                        no: 4, time: 0.032500, src: '192.168.10.54', dst: '185.220.101.44', proto: 'TLSv1.3', len: 182,
+                        info: 'Client Hello (SNI=update-cdn-telemetry.xyz)', stream: 0, dir: 'c2s',
+                        streamPayload: '[TLSv1.3 Client Hello | SNI: update-cdn-telemetry.xyz]\n',
+                        fields: { 'ip.src': '192.168.10.54', 'ip.dst': '185.220.101.44', 'tcp.srcport': 55210, 'tcp.dstport': 443, 'tls.handshake.type': 1, 'tls.handshake.extensions_server_name': 'update-cdn-telemetry.xyz' },
+                        hex: '00 1a 2b 3c 4d 03 a4 83 e7 10 36 01 08 00 45 00 00 a8 30 04 40 00 40 06 10 ab c0 a8 0a 36 b9 dc 65 2c d7 aa 01 bb 00 00 00 01 00 00 00 01 50 18 ff ff 00 00 00 00 16 03 01 00 7b 01 00 00 77 03 03 75 70 64 61 74 65 2d 63 64 6e 2d 74 65 6c 65 6d 65 74 72 79 2e 78 79 7a',
+                        verbose: 'Frame 4: 182 bytes on wire\nTransport Layer Security\n    TLSv1.3 Record Layer: Handshake Protocol: Client Hello\n        Handshake Type: Client Hello (1)\n        Extension: server_name (len=29)\n            Server Name: update-cdn-telemetry.xyz\n        Extension: supported_versions: TLS 1.3 (0x0304)'
+                    },
+                    {
+                        no: 5, time: 0.064000, src: '185.220.101.44', dst: '192.168.10.54', proto: 'TLSv1.3', len: 148,
+                        info: 'Server Hello, Change Cipher Spec, Application Data', stream: 0, dir: 's2c',
+                        streamPayload: '[TLSv1.3 Server Hello | Cipher: TLS_AES_256_GCM_SHA384]\n',
+                        fields: { 'ip.src': '185.220.101.44', 'ip.dst': '192.168.10.54', 'tcp.srcport': 443, 'tcp.dstport': 55210, 'tls.handshake.type': 2 },
+                        hex: 'a4 83 e7 10 36 01 00 1a 2b 3c 4d 03 08 00 45 00 00 86 30 05 40 00 35 06 1b cc b9 dc 65 2c c0 a8 0a 36 01 bb d7 aa 00 00 00 01 00 00 00 81 50 18 ff ff 00 00 00 00 16 03 03 00 59 02 00 00 55 03 03 13 02',
+                        verbose: 'Frame 5: 148 bytes on wire\nTransport Layer Security\n    TLSv1.3 Record Layer: Handshake Protocol: Server Hello\n        Handshake Type: Server Hello (2)\n        Cipher Suite: TLS_AES_256_GCM_SHA384 (0x1302)'
+                    },
+                    {
+                        no: 6, time: 0.095000, src: '192.168.10.54', dst: '185.220.101.44', proto: 'TLSv1.3', len: 112,
+                        info: 'Application Data (Encrypted Payload)', stream: 0, dir: 'c2s',
+                        streamPayload: '[Encrypted TLSv1.3 Application Data: 8f 2a 91 c4 77 10 ee 3b]\n',
+                        fields: { 'ip.src': '192.168.10.54', 'ip.dst': '185.220.101.44', 'tcp.srcport': 55210, 'tcp.dstport': 443 },
+                        hex: '00 1a 2b 3c 4d 03 a4 83 e7 10 36 01 08 00 45 00 00 62 30 06 40 00 40 06 10 ef c0 a8 0a 36 b9 dc 65 2c d7 aa 01 bb 00 00 00 81 00 00 00 5f 50 18 ff ff 00 00 00 00 17 03 03 00 35 8f 2a 91 c4 77 10 ee 3b',
+                        verbose: 'Frame 6: 112 bytes on wire\nTLSv1.3 Record Layer: Application Data Protocol: http-over-tls\n    Encrypted Application Data: 8f2a91c47710ee3b...'
+                    },
+                    {
+                        no: 7, time: 1.120000, src: '192.168.10.54', dst: '198.51.100.90', proto: 'TLSv1.3', len: 189,
+                        info: 'Client Hello (SNI=backup-c2.update-cdn-telemetry.xyz)', stream: 1, dir: 'c2s',
+                        fields: { 'ip.src': '192.168.10.54', 'ip.dst': '198.51.100.90', 'tcp.srcport': 55218, 'tcp.dstport': 443, 'tls.handshake.type': 1, 'tls.handshake.extensions_server_name': 'backup-c2.update-cdn-telemetry.xyz' },
+                        hex: '00 1a 2b 3c 4d 03 a4 83 e7 10 36 01 08 00 45 00 00 af 30 07 40 00 40 06 04 11 c0 a8 0a 36 c6 33 64 5a d7 b2 01 bb 00 00 00 01 00 00 00 01 50 18 ff ff 00 00 00 00 16 03 01 00 82 01 62 61 63 6b 75 70 2d 63 32',
+                        verbose: 'Frame 7: 189 bytes on wire\nTransport Layer Security\n    Handshake Type: Client Hello (1)\n    Server Name: backup-c2.update-cdn-telemetry.xyz'
+                    },
+                    {
+                        no: 8, time: 1.151000, src: '192.168.10.54', dst: '198.51.100.90', proto: 'TLSv1.3', len: 61,
+                        info: 'Alert (Level: Fatal, Description: Unknown CA)', stream: 1, dir: 'c2s',
+                        fields: { 'ip.src': '192.168.10.54', 'ip.dst': '198.51.100.90', 'tcp.srcport': 55218, 'tcp.dstport': 443, 'tls.alert_message.desc': 'Unknown CA' },
+                        hex: '00 1a 2b 3c 4d 03 a4 83 e7 10 36 01 08 00 45 00 00 2f 30 08 40 00 40 06 04 90 c0 a8 0a 36 c6 33 64 5a d7 b2 01 bb 00 00 00 88 00 00 00 01 50 18 ff ff 00 00 00 00 15 03 03 00 02 02 30',
+                        verbose: 'Frame 8: 61 bytes on wire\nTransport Layer Security\n    TLSv1.3 Record Layer: Alert (Level: Fatal, Description: Unknown CA)\n        Level: Fatal (2)\n        Description: Unknown CA (48)'
+                    }
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // 04. DC KERBEROS LOGIN & KERBEROASTING
+            // ---------------------------------------------------------------------
+            {
+                id: 'inc-04',
+                shortName: '04. DC Kerberos',
+                ticket: 'INC-2026-04 • Kerberos / TCP 88',
+                pcap: 'capture_04_kerberos.pcap',
+                title: 'Domain Controller Authentication & Kerberoasting Detection',
+                brief: 'Domain Controller DC01 (10.0.0.10) recorded an unusual Kerberos Ticket Granting Service request (TGS-REQ) from host 10.0.5.42. Extract client principal names, requested Service Principal Names (SPNs), and negotiated encryption types to confirm Kerberoasting.',
+                takeaway: 'Kerberoasting abuses standard TGS-REQ tickets by requesting weak RC4-HMAC (etype 23) encryption for service accounts so the returned service ticket can be cracked offline. Enforcing AES-256 encryption, Managed Service Accounts (gMSA), and 25+ character service passwords mitigates offline cracking.',
+                quickChips: [
+                    'tshark -r capture_04_kerberos.pcap -Y "kerberos"',
+                    'tshark -r capture_04_kerberos.pcap -Y "kerberos.msg_type == 12"',
+                    'tshark -r capture_04_kerberos.pcap -Y "kerberos" -T fields -E header=y -e frame.number -e kerberos.CNameString -e kerberos.SNameString -e kerberos.etype',
+                    'tshark -r capture_04_kerberos.pcap -Y "frame.number == 3" -V'
+                ],
+                steps: [
+                    {
+                        label: 'Step 1: View All Domain Controller Kerberos Messages',
+                        cmd: 'tshark -r capture_04_kerberos.pcap -Y "kerberos"',
+                        explain: 'Lists AS-REQ, AS-REP, TGS-REQ, and TGS-REP exchanges on TCP port 88.'
+                    },
+                    {
+                        label: 'Step 2: Filter for Service Ticket Requests (TGS-REQ = 12)',
+                        cmd: 'tshark -r capture_04_kerberos.pcap -Y "kerberos.msg_type == 12"',
+                        explain: 'Isolates TGS-REQ packets where clients request access to specific service SPNs.'
+                    },
+                    {
+                        label: 'Step 3: Extract Client Principal, SPN & Encryption Type',
+                        cmd: 'tshark -r capture_04_kerberos.pcap -Y "kerberos" -T fields -E header=y -E separator=, -e frame.number -e ip.src -e kerberos.CNameString -e kerberos.SNameString -e kerberos.etype',
+                        explain: 'Exposes the targeted MSSQLSvc SPN and downgrade to RC4-HMAC (23).'
+                    }
+                ],
+                packets: [
+                    {
+                        no: 1, time: 0.000000, src: '10.0.5.42', dst: '10.0.0.10', proto: 'KRB5', len: 142,
+                        info: 'AS-REQ (cname: j.doe, realm: CORP.LOCAL, sname: krbtgt/CORP.LOCAL)', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '10.0.5.42', 'ip.dst': '10.0.0.10', 'tcp.srcport': 51402, 'tcp.dstport': 88, 'kerberos.msg_type': 10, 'kerberos.CNameString': 'j.doe', 'kerberos.SNameString': 'krbtgt/CORP.LOCAL', 'kerberos.etype': 'AES256-CTS-HMAC-SHA1 (18)' },
+                        hex: '00 1a 2b 3c 4d 04 a4 83 e7 00 05 2a 08 00 45 00 00 80 40 01 40 00 40 06 a1 b2 0a 00 05 2a 0a 00 00 0a c8 ca 00 58 00 00 00 01 00 00 00 01 50 18 ff ff 00 00 00 00 6a 81 55 6a 2e 64 6f 65 2f 6b 72 62 74 67 74',
+                        verbose: 'Frame 1: 142 bytes on wire\nKerberos\n    as-req\n        msg-type: krb-as-req (10)\n        realm: CORP.LOCAL\n        cname: j.doe\n        sname: krbtgt/CORP.LOCAL\n        etype: eTYPE-AES256-CTS-HMAC-SHA1-96 (18)'
+                    },
+                    {
+                        no: 2, time: 0.004500, src: '10.0.0.10', dst: '10.0.5.42', proto: 'KRB5', len: 138,
+                        info: 'AS-REP (TGT Issued for j.doe@CORP.LOCAL)', stream: 0, dir: 's2c',
+                        fields: { 'ip.src': '10.0.0.10', 'ip.dst': '10.0.5.42', 'tcp.srcport': 88, 'tcp.dstport': 51402, 'kerberos.msg_type': 11, 'kerberos.CNameString': 'j.doe', 'kerberos.SNameString': 'krbtgt/CORP.LOCAL', 'kerberos.etype': 'AES256-CTS-HMAC-SHA1 (18)' },
+                        hex: 'a4 83 e7 00 05 2a 00 1a 2b 3c 4d 04 08 00 45 00 00 7c 40 02 40 00 40 06 a1 b5 0a 00 00 0a 0a 00 05 2a 00 58 c8 ca 00 00 00 01 00 00 00 59 50 18 ff ff 00 00 00 00 6b 81 51 6a 2e 64 6f 65',
+                        verbose: 'Frame 2: 138 bytes on wire\nKerberos\n    as-rep\n        msg-type: krb-as-rep (11)\n        crealm: CORP.LOCAL\n        cname: j.doe'
+                    },
+                    {
+                        no: 3, time: 0.019000, src: '10.0.5.42', dst: '10.0.0.10', proto: 'KRB5', len: 164,
+                        info: 'TGS-REQ (sname: MSSQLSvc/sql01.corp.local:1433, etype: RC4-HMAC [23])', stream: 1, dir: 'c2s',
+                        fields: { 'ip.src': '10.0.5.42', 'ip.dst': '10.0.0.10', 'tcp.srcport': 51405, 'tcp.dstport': 88, 'kerberos.msg_type': 12, 'kerberos.CNameString': 'j.doe', 'kerberos.SNameString': 'MSSQLSvc/sql01.corp.local:1433', 'kerberos.etype': 'RC4-HMAC (23)' },
+                        hex: '00 1a 2b 3c 4d 04 a4 83 e7 00 05 2a 08 00 45 00 00 96 40 03 40 00 40 06 a1 9a 0a 00 05 2a 0a 00 00 0a c8 cd 00 58 00 00 00 01 00 00 00 01 50 18 ff ff 00 00 00 00 6c 81 6b 4d 53 53 51 4c 53 76 63 2f 73 71 6c 30 31 2e 63 6f 72 70 2e 6c 6f 63 61 6c 3a 31 34 33 33',
+                        verbose: 'Frame 3: 164 bytes on wire\nKerberos\n    tgs-req\n        msg-type: krb-tgs-req (12)\n        sname: MSSQLSvc/sql01.corp.local:1433\n        etype: eTYPE-ARCFOUR-HMAC-MD5 / RC4-HMAC (23)'
+                    },
+                    {
+                        no: 4, time: 0.022100, src: '10.0.0.10', dst: '10.0.5.42', proto: 'KRB5', len: 158,
+                        info: 'TGS-REP (Service Ticket Encrypted with RC4-HMAC Returned)', stream: 1, dir: 's2c',
+                        fields: { 'ip.src': '10.0.0.10', 'ip.dst': '10.0.5.42', 'tcp.srcport': 88, 'tcp.dstport': 51405, 'kerberos.msg_type': 13, 'kerberos.CNameString': 'j.doe', 'kerberos.SNameString': 'MSSQLSvc/sql01.corp.local:1433', 'kerberos.etype': 'RC4-HMAC (23)' },
+                        hex: 'a4 83 e7 00 05 2a 00 1a 2b 3c 4d 04 08 00 45 00 00 90 40 04 40 00 40 06 a1 9f 0a 00 00 0a 0a 00 05 2a 00 58 c8 cd 00 00 00 01 00 00 00 6f 50 18 ff ff 00 00 00 00 6d 81 65 4d 53 53 51 4c 53 76 63',
+                        verbose: 'Frame 4: 158 bytes on wire\nKerberos\n    tgs-rep\n        msg-type: krb-tgs-rep (13)\n        ticket sname: MSSQLSvc/sql01.corp.local:1433\n        enc-part etype: RC4-HMAC (23)'
+                    }
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // 05. SMB2 LATERAL MOVEMENT & NTLMv2 NETWORK LOGIN
+            // ---------------------------------------------------------------------
+            {
+                id: 'inc-05',
+                shortName: '05. SMB2 / NTLMv2',
+                ticket: 'INC-2026-05 • SMB2 & NTLMSSP / TCP 445',
+                pcap: 'capture_05_smb2.pcap',
+                title: 'SMB2 Administrative Share Access & NTLMv2 Authentication',
+                brief: 'Analyze east-west SMB2 traffic (TCP/445) from jumpbox 172.16.8.21 to file server 172.16.8.5. Extract the NTLMv2 authenticating domain/username, the mapped administrative share path, and the filename created on the remote server.',
+                takeaway: 'NTLMv2 authentication exposes domain usernames, workstation names, and challenge-response hashes over SMB2, while administrative shares (ADMIN$, C$) allow remote payload staging. Enforcing SMB signing, host-based firewall rules blocking workstation-to-workstation TCP 445, and tiered admin accounts blocks lateral movement.',
+                quickChips: [
+                    'tshark -r capture_05_smb2.pcap -Y "smb2 || ntlmssp"',
+                    'tshark -r capture_05_smb2.pcap -Y "ntlmssp" -T fields -E header=y -e frame.number -e ntlmssp.auth.domain -e ntlmssp.auth.username',
+                    'tshark -r capture_05_smb2.pcap -Y "smb2" -T fields -E header=y -e frame.number -e smb2.tree -e smb2.filename',
+                    'tshark -r capture_05_smb2.pcap -Y "frame.number == 4" -V'
+                ],
+                steps: [
+                    {
+                        label: 'Step 1: Filter SMB2 and NTLMSSP Authentication Frames',
+                        cmd: 'tshark -r capture_05_smb2.pcap -Y "smb2 || ntlmssp"',
+                        explain: 'Displays SMB2 dialect negotiation, NTLM authentication, Tree Connect, and Create file commands.'
+                    },
+                    {
+                        label: 'Step 2: Extract NTLMv2 Domain & Account Name',
+                        cmd: 'tshark -r capture_05_smb2.pcap -Y "ntlmssp.auth.username" -T fields -E header=y -e frame.number -e ip.src -e ntlmssp.auth.domain -e ntlmssp.auth.username',
+                        explain: 'Pulls the exact domain and username from the NTLMSSP_AUTH packet.'
+                    },
+                    {
+                        label: 'Step 3: Extract Mapped Share Path & Created Filename',
+                        cmd: 'tshark -r capture_05_smb2.pcap -Y "smb2" -T fields -E header=y -e frame.number -e smb2.tree -e smb2.filename',
+                        explain: 'Reveals the \\\\172.16.8.5\\ADMIN$ share connection and staged payload.exe file.'
+                    }
+                ],
+                packets: [
+                    {
+                        no: 1, time: 0.000000, src: '172.16.8.21', dst: '172.16.8.5', proto: 'SMB2', len: 94,
+                        info: 'Negotiate Protocol Request (SMB 2.1, SMB 3.1.1)', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '172.16.8.21', 'ip.dst': '172.16.8.5', 'tcp.srcport': 60112, 'tcp.dstport': 445 },
+                        hex: '00 1a 2b 3c 4d 05 a4 83 e7 10 08 15 08 00 45 00 00 50 50 01 40 00 40 06 81 10 ac 10 08 15 ac 10 08 05 ea d0 01 bd 00 00 00 01 00 00 00 01 50 18 ff ff 00 00 00 00 fe 53 4d 42 4e 45 47 4f 54 49 41 54 45',
+                        verbose: 'Frame 1: 94 bytes on wire\nSMB2 (Server Message Block Protocol version 2)\n    ProtocolId: 0xfe534d42\n    Command: Negotiate Protocol (0)'
+                    },
+                    {
+                        no: 2, time: 0.001200, src: '172.16.8.5', dst: '172.16.8.21', proto: 'SMB2', len: 94,
+                        info: 'Negotiate Protocol Response (Selected: SMB 3.1.1)', stream: 0, dir: 's2c',
+                        fields: { 'ip.src': '172.16.8.5', 'ip.dst': '172.16.8.21', 'tcp.srcport': 445, 'tcp.dstport': 60112 },
+                        hex: 'a4 83 e7 10 08 15 00 1a 2b 3c 4d 05 08 00 45 00 00 50 50 02 40 00 40 06 81 0f ac 10 08 05 ac 10 08 15 01 bd ea d0 00 00 00 01 00 00 00 29 50 18 ff ff 00 00 00 00 fe 53 4d 42 53 4d 42 33 31 31',
+                        verbose: 'Frame 2: 94 bytes on wire\nSMB2 Negotiate Protocol Response\n    Dialect: SMB 3.1.1 (0x0311)'
+                    },
+                    {
+                        no: 3, time: 0.002500, src: '172.16.8.5', dst: '172.16.8.21', proto: 'NTLMSSP', len: 118,
+                        info: 'Session Setup Response, NTLMSSP_CHALLENGE', stream: 0, dir: 's2c',
+                        fields: { 'ip.src': '172.16.8.5', 'ip.dst': '172.16.8.21', 'tcp.srcport': 445, 'tcp.dstport': 60112 },
+                        hex: 'a4 83 e7 10 08 15 00 1a 2b 3c 4d 05 08 00 45 00 00 68 50 03 40 00 40 06 80 f6 ac 10 08 05 ac 10 08 15 01 bd ea d0 00 00 00 29 00 00 00 51 50 18 ff ff 00 00 00 00 fe 53 4d 42 4e 54 4c 4d 53 53 50 00 02',
+                        verbose: 'Frame 3: 118 bytes on wire\nSMB2 Session Setup Response\n    NTLM Secure Service Provider\n        NTLM Message Type: NTLMSSP_CHALLENGE (0x00000002)'
+                    },
+                    {
+                        no: 4, time: 0.004100, src: '172.16.8.21', dst: '172.16.8.5', proto: 'NTLMSSP', len: 132,
+                        info: 'Session Setup Request, NTLMSSP_AUTH, User: CORP\\svc_backup', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '172.16.8.21', 'ip.dst': '172.16.8.5', 'tcp.srcport': 60112, 'tcp.dstport': 445, 'ntlmssp.auth.domain': 'CORP', 'ntlmssp.auth.username': 'svc_backup' },
+                        hex: '00 1a 2b 3c 4d 05 a4 83 e7 10 08 15 08 00 45 00 00 76 50 04 40 00 40 06 80 e7 ac 10 08 15 ac 10 08 05 ea d0 01 bd 00 00 00 51 00 00 00 69 50 18 ff ff 00 00 00 00 fe 53 4d 42 4e 54 4c 4d 53 53 50 00 03 43 4f 52 50 5c 73 76 63 5f 62 61 63 6b 75 70',
+                        verbose: 'Frame 4: 132 bytes on wire\nSMB2 Session Setup Request\n    NTLM Secure Service Provider\n        NTLM Message Type: NTLMSSP_AUTH (0x00000003)\n        Domain name: CORP\n        User name: svc_backup\n        Host name: JUMPBOX-01'
+                    },
+                    {
+                        no: 5, time: 0.005900, src: '172.16.8.21', dst: '172.16.8.5', proto: 'SMB2', len: 106,
+                        info: 'Tree Connect Request Tree: \\\\172.16.8.5\\ADMIN$', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '172.16.8.21', 'ip.dst': '172.16.8.5', 'tcp.srcport': 60112, 'tcp.dstport': 445, 'smb2.tree': '\\\\172.16.8.5\\ADMIN$' },
+                        hex: '00 1a 2b 3c 4d 05 a4 83 e7 10 08 15 08 00 45 00 00 5c 50 05 40 00 40 06 81 00 ac 10 08 15 ac 10 08 05 ea d0 01 bd 00 00 00 9f 00 00 00 69 50 18 ff ff 00 00 00 00 fe 53 4d 42 5c 5c 31 37 32 2e 31 36 2e 38 2e 35 5c 41 44 4d 49 4e 24',
+                        verbose: 'Frame 5: 106 bytes on wire\nSMB2 Tree Connect Request\n    Command: Tree Connect (3)\n    Tree: \\\\172.16.8.5\\ADMIN$'
+                    },
+                    {
+                        no: 6, time: 0.007400, src: '172.16.8.21', dst: '172.16.8.5', proto: 'SMB2', len: 104,
+                        info: 'Create Request File: payload.exe', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '172.16.8.21', 'ip.dst': '172.16.8.5', 'tcp.srcport': 60112, 'tcp.dstport': 445, 'smb2.filename': 'payload.exe' },
+                        hex: '00 1a 2b 3c 4d 05 a4 83 e7 10 08 15 08 00 45 00 00 5a 50 06 40 00 40 06 81 01 ac 10 08 15 ac 10 08 05 ea d0 01 bd 00 00 00 d3 00 00 00 69 50 18 ff ff 00 00 00 00 fe 53 4d 42 70 61 79 6c 6f 61 64 2e 65 78 65',
+                        verbose: 'Frame 6: 104 bytes on wire\nSMB2 Create Request\n    Command: Create (5)\n    File Name: payload.exe\n    Desired Access: GENERIC_WRITE'
+                    }
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // 06. UNENCRYPTED LDAP SIMPLE BIND
+            // ---------------------------------------------------------------------
+            {
+                id: 'inc-06',
+                shortName: '06. LDAP Login',
+                ticket: 'INC-2026-06 • LDAP / TCP 389',
+                pcap: 'capture_06_ldap.pcap',
+                title: 'Cleartext LDAP Simple Bind Service Account Exposure',
+                brief: 'Legacy web server 10.10.20.88 authenticates users against Active Directory (10.10.1.5) over unencrypted LDAP on TCP port 389. Use TShark to extract the Distinguished Name (DN) and plaintext Simple Bind password transmitted during directory binding.',
+                takeaway: 'LDAP Simple Bind over port 389 transmits directory Distinguished Names and passwords in cleartext. Migrating directory clients to LDAPS (TCP 636) or StartTLS and enforcing LDAP Channel Binding eliminates credential exposure.',
+                quickChips: [
+                    'tshark -r capture_06_ldap.pcap -Y "ldap"',
+                    'tshark -r capture_06_ldap.pcap -Y "ldap" -T fields -E header=y -e frame.number -e ip.src -e ldap.name -e ldap.simple',
+                    'tshark -r capture_06_ldap.pcap -Y "frame.number == 2" -V'
+                ],
+                steps: [
+                    {
+                        label: 'Step 1: List All LDAP Operations',
+                        cmd: 'tshark -r capture_06_ldap.pcap -Y "ldap"',
+                        explain: 'Filters directory bindRequest, bindResponse, searchRequest, and searchResEntry frames.'
+                    },
+                    {
+                        label: 'Step 2: Extract Bind DN & Plaintext Simple Password',
+                        cmd: 'tshark -r capture_06_ldap.pcap -Y "ldap.simple" -T fields -E header=y -e frame.number -e ip.src -e ldap.name -e ldap.simple',
+                        explain: 'Extracts the exact ldap.name (DN) and ldap.simple password fields from bindRequest.'
+                    },
+                    {
+                        label: 'Step 3: Inspect Full LDAP Packet Tree (-V)',
+                        cmd: 'tshark -r capture_06_ldap.pcap -Y "frame.number == 2" -V',
+                        explain: 'Displays the decoded ASN.1/BER fields of the LDAP bindRequest.'
+                    }
+                ],
+                packets: [
+                    {
+                        no: 1, time: 0.000000, src: '10.10.20.88', dst: '10.10.1.5', proto: 'TCP', len: 66,
+                        info: '44190 → 389 [SYN] Seq=0 Win=65535 Len=0', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '10.10.20.88', 'ip.dst': '10.10.1.5', 'tcp.srcport': 44190, 'tcp.dstport': 389 },
+                        hex: '00 1a 2b 3c 4d 06 a4 83 e7 0a 14 58 08 00 45 00 00 34 60 01 40 00 40 06 71 10 0a 0a 14 58 0a 0a 01 05 ac 9e 01 85 00 00 00 00 00 00 00 00 80 02 ff ff 00 00 00 00',
+                        verbose: 'Frame 1: 66 bytes on wire\nTransmission Control Protocol, Src Port: 44190, Dst Port: 389, Flags: SYN'
+                    },
+                    {
+                        no: 2, time: 0.001800, src: '10.10.20.88', dst: '10.10.1.5', proto: 'LDAP', len: 118,
+                        info: 'bindRequest(1) "cn=admin_bind,dc=corp,dc=local" simple', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '10.10.20.88', 'ip.dst': '10.10.1.5', 'tcp.srcport': 44190, 'tcp.dstport': 389, 'ldap.name': 'cn=admin_bind,dc=corp,dc=local', 'ldap.simple': 'BindSecret#99' },
+                        hex: '00 1a 2b 3c 4d 06 a4 83 e7 0a 14 58 08 00 45 00 00 68 60 02 40 00 40 06 70 db 0a 0a 14 58 0a 0a 01 05 ac 9e 01 85 00 00 00 01 00 00 00 01 50 18 ff ff 00 00 00 00 30 3e 02 01 01 60 63 6e 3d 61 64 6d 69 6e 5f 62 69 6e 64 2c 64 63 3d 63 6f 72 70 2c 64 63 3d 6c 6f 63 61 6c 80 42 69 6e 64 53 65 63 72 65 74 23 39 39',
+                        verbose: 'Frame 2: 118 bytes on wire\nLightweight Directory Access Protocol\n    LDAPMessage bindRequest(1)\n        messageID: 1\n        protocolOp: bindRequest (0)\n            version: 3\n            name: cn=admin_bind,dc=corp,dc=local\n            authentication: simple (0)\n                simple: BindSecret#99'
+                    },
+                    {
+                        no: 3, time: 0.003100, src: '10.10.1.5', dst: '10.10.20.88', proto: 'LDAP', len: 74,
+                        info: 'bindResponse(1) success', stream: 0, dir: 's2c',
+                        fields: { 'ip.src': '10.10.1.5', 'ip.dst': '10.10.20.88', 'tcp.srcport': 389, 'tcp.dstport': 44190 },
+                        hex: 'a4 83 e7 0a 14 58 00 1a 2b 3c 4d 06 08 00 45 00 00 3c 60 03 40 00 40 06 71 06 0a 0a 01 05 0a 0a 14 58 01 85 ac 9e 00 00 00 01 00 00 00 41 50 18 ff ff 00 00 00 00 30 0c 02 01 01 61 07 0a 01 00',
+                        verbose: 'Frame 3: 74 bytes on wire\nLightweight Directory Access Protocol\n    LDAPMessage bindResponse(1)\n        resultCode: success (0)'
+                    },
+                    {
+                        no: 4, time: 0.004400, src: '10.10.20.88', dst: '10.10.1.5', proto: 'LDAP', len: 116,
+                        info: 'searchRequest(2) "dc=corp,dc=local" wholeSubtree (sAMAccountName=r.chen)', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '10.10.20.88', 'ip.dst': '10.10.1.5', 'tcp.srcport': 44190, 'tcp.dstport': 389, 'ldap.name': 'dc=corp,dc=local' },
+                        hex: '00 1a 2b 3c 4d 06 a4 83 e7 0a 14 58 08 00 45 00 00 66 60 04 40 00 40 06 70 db 0a 0a 14 58 0a 0a 01 05 ac 9e 01 85 00 00 00 41 00 00 00 15 50 18 ff ff 00 00 00 00 30 3c 02 01 02 63 73 41 4d 41 63 63 6f 75 6e 74 4e 61 6d 65 3d 72 2e 63 68 65 6e',
+                        verbose: 'Frame 4: 116 bytes on wire\nLightweight Directory Access Protocol\n    LDAPMessage searchRequest(2)\n        baseObject: dc=corp,dc=local\n        Filter: (sAMAccountName=r.chen)'
+                    }
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // 07. UDP TELEMETRY & DNS TUNNELING EXFILTRATION
+            // ---------------------------------------------------------------------
+            {
+                id: 'inc-07',
+                shortName: '07. UDP & DNS Exfil',
+                ticket: 'INC-2026-07 • UDP 9000 & DNS 53',
+                pcap: 'capture_07_udp_dns.pcap',
+                title: 'High-Throughput UDP Telemetry & DNS TXT Tunneling',
+                brief: 'Database analytics server 10.40.12.77 sends legitimate UDP metrics to 10.40.99.5:9000, while an unauthorized process encodes sensitive strings into hex subdomains inside DNS TXT queries to external resolver 8.8.8.8. Separate legitimate UDP telemetry from DNS tunneling traffic.',
+                takeaway: 'Outbound UDP port 53 is rarely blocked at perimeter firewalls, enabling attackers to exfiltrate data via high-entropy DNS subdomains and TXT records. Restricting outbound DNS exclusively to hardened internal resolvers and inspecting DNS query length/entropy mitigates covert DNS tunneling.',
+                quickChips: [
+                    'tshark -r capture_07_udp_dns.pcap -Y "dns" -T fields -E header=y -e frame.number -e ip.dst -e dns.qry.type -e dns.qry.name',
+                    'tshark -r capture_07_udp_dns.pcap -Y "udp.port == 9000"',
+                    'tshark -r capture_07_udp_dns.pcap -z follow,udp,ascii,0',
+                    'tshark -r capture_07_udp_dns.pcap -Y "dns.qry.name contains exfil" -V'
+                ],
+                steps: [
+                    {
+                        label: 'Step 1: Extract All DNS Query Names & Record Types',
+                        cmd: 'tshark -r capture_07_udp_dns.pcap -Y "dns" -T fields -E header=y -e frame.number -e ip.src -e ip.dst -e dns.qry.type -e dns.qry.name',
+                        explain: 'Reveals the long hex-encoded TXT query targeting exfil-dns.net.'
+                    },
+                    {
+                        label: 'Step 2: Isolate Legitimate Internal UDP Telemetry (Port 9000)',
+                        cmd: 'tshark -r capture_07_udp_dns.pcap -Y "udp.port == 9000"',
+                        explain: 'Separates benign application telemetry from external DNS traffic.'
+                    },
+                    {
+                        label: 'Step 3: Reconstruct UDP Telemetry Stream',
+                        cmd: 'tshark -r capture_07_udp_dns.pcap -z follow,udp,ascii,0',
+                        explain: 'Displays the plain ASCII key-value metric datagrams sent to port 9000.'
+                    }
+                ],
+                packets: [
+                    {
+                        no: 1, time: 0.000000, src: '10.40.12.77', dst: '10.40.99.5', proto: 'UDP', len: 90,
+                        info: '51400 → 9000 Len=48 (METRIC|host=DB-ANALYTICS-03|cpu=0.42)', stream: 0, dir: 'c2s',
+                        streamPayload: 'METRIC|host=DB-ANALYTICS-03|cpu=0.42|mem=18402MB\n',
+                        fields: { 'ip.src': '10.40.12.77', 'ip.dst': '10.40.99.5', 'udp.srcport': 51400, 'udp.dstport': 9000 },
+                        hex: '00 1a 2b 3c 4d 07 a4 83 e7 28 0c 4d 08 00 45 00 00 4c 70 01 40 00 40 11 22 33 0a 28 0c 4d 0a 28 63 05 c8 c8 23 28 00 38 00 00 4d 45 54 52 49 43 7c 68 6f 73 74 3d 44 42 2d 41 4e 41 4c 59 54 49 43 53 2d 30 33',
+                        verbose: 'Frame 1: 90 bytes on wire\nUser Datagram Protocol, Src Port: 51400, Dst Port: 9000\nData (48 bytes): METRIC|host=DB-ANALYTICS-03|cpu=0.42|mem=18402MB'
+                    },
+                    {
+                        no: 2, time: 0.050000, src: '10.40.12.77', dst: '8.8.8.8', proto: 'DNS', len: 80,
+                        info: 'Standard query 0x2201 A api.internal-ntp.org', stream: 1, dir: 'c2s',
+                        fields: { 'ip.src': '10.40.12.77', 'ip.dst': '8.8.8.8', 'udp.srcport': 58911, 'udp.dstport': 53, 'dns.qry.name': 'api.internal-ntp.org', 'dns.qry.type': 'A' },
+                        hex: '00 1a 2b 3c 4d 07 a4 83 e7 28 0c 4d 08 00 45 00 00 42 70 02 40 00 40 11 66 77 0a 28 0c 4d 08 08 08 08 e6 1f 00 35 00 2e 00 00 22 01 01 00 00 01 61 70 69 2e 69 6e 74 65 72 6e 61 6c 2d 6e 74 70 2e 6f 72 67',
+                        verbose: 'Frame 2: 80 bytes on wire\nDomain Name System (query)\n    Queries: api.internal-ntp.org: type A, class IN'
+                    },
+                    {
+                        no: 3, time: 0.112000, src: '10.40.12.77', dst: '8.8.8.8', proto: 'DNS', len: 108,
+                        info: 'Standard query 0x99a1 TXT 4a6f686e5f53534e5f393932.exfil-dns.net', stream: 2, dir: 'c2s',
+                        fields: { 'ip.src': '10.40.12.77', 'ip.dst': '8.8.8.8', 'udp.srcport': 59001, 'udp.dstport': 53, 'dns.qry.name': '4a6f686e5f53534e5f393932.exfil-dns.net', 'dns.qry.type': 'TXT' },
+                        hex: '00 1a 2b 3c 4d 07 a4 83 e7 28 0c 4d 08 00 45 00 00 5e 70 03 40 00 40 11 66 5a 0a 28 0c 4d 08 08 08 08 e6 79 00 35 00 4a 00 00 99 a1 01 00 00 01 34 61 36 66 36 38 36 65 2e 65 78 66 69 6c 2d 64 6e 73 2e 6e 65 74',
+                        verbose: 'Frame 3: 108 bytes on wire\nDomain Name System (query)\n    Transaction ID: 0x99a1\n    Queries: 4a6f686e5f53534e5f393932.exfil-dns.net: type TXT, class IN\n    [Hex Decoded Subdomain: John_SSN_992]'
+                    },
+                    {
+                        no: 4, time: 0.145000, src: '8.8.8.8', dst: '10.40.12.77', proto: 'DNS', len: 84,
+                        info: 'Standard query response 0x99a1 TXT "ACK_CHUNK_01"', stream: 2, dir: 's2c',
+                        fields: { 'ip.src': '8.8.8.8', 'ip.dst': '10.40.12.77', 'udp.srcport': 53, 'udp.dstport': 59001, 'dns.qry.name': 'exfil-dns.net', 'dns.qry.type': 'TXT' },
+                        hex: 'a4 83 e7 28 0c 4d 00 1a 2b 3c 4d 07 08 00 45 00 00 46 70 04 40 00 39 11 6d 71 08 08 08 08 0a 28 0c 4d 00 35 e6 79 00 32 00 00 99 a1 81 80 00 01 00 01 41 43 4b 5f 43 48 55 4e 4b 5f 30 31',
+                        verbose: 'Frame 4: 84 bytes on wire\nDomain Name System (response)\n    Answers: exfil-dns.net: type TXT, txt "ACK_CHUNK_01"'
+                    },
+                    {
+                        no: 5, time: 0.200000, src: '10.40.12.77', dst: '10.40.99.5', proto: 'UDP', len: 91,
+                        info: '51400 → 9000 Len=49 (METRIC|host=DB-ANALYTICS-03|iops=1240)', stream: 0, dir: 'c2s',
+                        streamPayload: 'METRIC|host=DB-ANALYTICS-03|iops=1240|tx=88Mbps\n',
+                        fields: { 'ip.src': '10.40.12.77', 'ip.dst': '10.40.99.5', 'udp.srcport': 51400, 'udp.dstport': 9000 },
+                        hex: '00 1a 2b 3c 4d 07 a4 83 e7 28 0c 4d 08 00 45 00 00 4d 70 05 40 00 40 11 22 2e 0a 28 0c 4d 0a 28 63 05 c8 c8 23 28 00 39 00 00 4d 45 54 52 49 43 7c 69 6f 70 73 3d 31 32 34 30',
+                        verbose: 'Frame 5: 91 bytes on wire\nUser Datagram Protocol, Src Port: 51400, Dst Port: 9000\nData (49 bytes): METRIC|host=DB-ANALYTICS-03|iops=1240|tx=88Mbps'
+                    }
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // 08. TELNET SWITCH LOGIN & STREAM RECONSTRUCTION
+            // ---------------------------------------------------------------------
+            {
+                id: 'inc-08',
+                shortName: '08. Telnet Session',
+                ticket: 'INC-2026-08 • Telnet / TCP 23',
+                pcap: 'capture_08_telnet.pcap',
+                title: 'Legacy Telnet Switch Login & Terminal Stream Reassembly',
+                brief: 'An administrator accessed core switch 192.168.254.2 over legacy Telnet (TCP/23) from management workstation 192.168.254.100. Use TShark stream reassembly and field extraction to recover the cleartext login credentials and executed privilege commands.',
+                takeaway: 'Telnet transmits interactive terminal keystrokes and credentials without encryption over TCP port 23. Decommissioning Telnet in favor of SSHv2 with key-based authentication and management VLAN ACLs protects network infrastructure control planes.',
+                quickChips: [
+                    'tshark -r capture_08_telnet.pcap -Y "telnet"',
+                    'tshark -r capture_08_telnet.pcap -z follow,tcp,ascii,0',
+                    'tshark -r capture_08_telnet.pcap -Y "telnet" -T fields -E header=y -e frame.number -e ip.src -e telnet.data'
+                ],
+                steps: [
+                    {
+                        label: 'Step 1: Filter Telnet Session Packets',
+                        cmd: 'tshark -r capture_08_telnet.pcap -Y "telnet"',
+                        explain: 'Lists each interactive Telnet prompt and user input frame.'
+                    },
+                    {
+                        label: 'Step 2: Reconstruct Complete Terminal Transcript (-z follow)',
+                        cmd: 'tshark -r capture_08_telnet.pcap -z follow,tcp,ascii,0',
+                        explain: 'Reassembles the interactive login prompt, username, password, and switch CLI commands.'
+                    },
+                    {
+                        label: 'Step 3: Extract Individual telnet.data Payloads',
+                        cmd: 'tshark -r capture_08_telnet.pcap -Y "telnet" -T fields -E header=y -e frame.number -e ip.src -e telnet.data',
+                        explain: 'Extracts the exact data string carried in each Telnet segment.'
+                    }
+                ],
+                packets: [
+                    {
+                        no: 1, time: 0.000000, src: '192.168.254.2', dst: '192.168.254.100', proto: 'TELNET', len: 90,
+                        info: 'Telnet Data: User Access Verification\\r\\nUsername: ', stream: 0, dir: 's2c',
+                        streamPayload: 'User Access Verification\r\nUsername: ',
+                        fields: { 'ip.src': '192.168.254.2', 'ip.dst': '192.168.254.100', 'tcp.srcport': 23, 'tcp.dstport': 50111, 'telnet.data': 'User Access Verification\\r\\nUsername: ' },
+                        hex: 'a4 83 e7 fe 64 00 00 1a 2b 3c 4d 08 08 00 45 00 00 4c 80 01 40 00 40 06 11 01 c0 a8 fe 02 c0 a8 fe 64 00 17 c3 bf 00 00 00 01 00 00 00 01 50 18 ff ff 00 00 00 00 55 73 65 72 20 41 63 63 65 73 73 20 56 65 72 69 66 69 63 61 74 69 6f 6e 0d 0a 55 73 65 72 6e 61 6d 65 3a 20',
+                        verbose: 'Frame 1: 90 bytes on wire\nTelnet\n    Data: User Access Verification\\r\\nUsername: '
+                    },
+                    {
+                        no: 2, time: 0.820000, src: '192.168.254.100', dst: '192.168.254.2', proto: 'TELNET', len: 64,
+                        info: 'Telnet Data: netadmin\\r\\n', stream: 0, dir: 'c2s',
+                        streamPayload: 'netadmin\r\n',
+                        fields: { 'ip.src': '192.168.254.100', 'ip.dst': '192.168.254.2', 'tcp.srcport': 50111, 'tcp.dstport': 23, 'telnet.data': 'netadmin\\r\\n' },
+                        hex: '00 1a 2b 3c 4d 08 a4 83 e7 fe 64 00 08 00 45 00 00 32 80 02 40 00 40 06 11 1a c0 a8 fe 64 c0 a8 fe 02 c3 bf 00 17 00 00 00 01 00 00 00 25 50 18 ff ff 00 00 00 00 6e 65 74 61 64 6d 69 6e 0d 0a',
+                        verbose: 'Frame 2: 64 bytes on wire\nTelnet\n    Data: netadmin\\r\\n'
+                    },
+                    {
+                        no: 3, time: 0.825000, src: '192.168.254.2', dst: '192.168.254.100', proto: 'TELNET', len: 64,
+                        info: 'Telnet Data: Password: ', stream: 0, dir: 's2c',
+                        streamPayload: 'Password: ',
+                        fields: { 'ip.src': '192.168.254.2', 'ip.dst': '192.168.254.100', 'tcp.srcport': 23, 'tcp.dstport': 50111, 'telnet.data': 'Password: ' },
+                        hex: 'a4 83 e7 fe 64 00 00 1a 2b 3c 4d 08 08 00 45 00 00 32 80 03 40 00 40 06 11 19 c0 a8 fe 02 c0 a8 fe 64 00 17 c3 bf 00 00 00 25 00 00 00 0b 50 18 ff ff 00 00 00 00 50 61 73 73 77 6f 72 64 3a 20',
+                        verbose: 'Frame 3: 64 bytes on wire\nTelnet\n    Data: Password: '
+                    },
+                    {
+                        no: 4, time: 1.940000, src: '192.168.254.100', dst: '192.168.254.2', proto: 'TELNET', len: 71,
+                        info: 'Telnet Data: CiscoSwitch2026\\r\\n', stream: 0, dir: 'c2s',
+                        streamPayload: 'CiscoSwitch2026\r\n',
+                        fields: { 'ip.src': '192.168.254.100', 'ip.dst': '192.168.254.2', 'tcp.srcport': 50111, 'tcp.dstport': 23, 'telnet.data': 'CiscoSwitch2026\\r\\n' },
+                        hex: '00 1a 2b 3c 4d 08 a4 83 e7 fe 64 00 08 00 45 00 00 39 80 04 40 00 40 06 11 11 c0 a8 fe 64 c0 a8 fe 02 c3 bf 00 17 00 00 00 0b 00 00 00 2f 50 18 ff ff 00 00 00 00 43 69 73 63 6f 53 77 69 74 63 68 32 30 32 36 0d 0a',
+                        verbose: 'Frame 4: 71 bytes on wire\nTelnet\n    Data: CiscoSwitch2026\\r\\n'
+                    },
+                    {
+                        no: 5, time: 1.960000, src: '192.168.254.2', dst: '192.168.254.100', proto: 'TELNET', len: 67,
+                        info: 'Telnet Data: \\r\\nCORE-SW01# ', stream: 0, dir: 's2c',
+                        streamPayload: '\r\nCORE-SW01# ',
+                        fields: { 'ip.src': '192.168.254.2', 'ip.dst': '192.168.254.100', 'tcp.srcport': 23, 'tcp.dstport': 50111, 'telnet.data': '\\r\\nCORE-SW01# ' },
+                        hex: 'a4 83 e7 fe 64 00 00 1a 2b 3c 4d 08 08 00 45 00 00 35 80 05 40 00 40 06 11 14 c0 a8 fe 02 c0 a8 fe 64 00 17 c3 bf 00 00 00 2f 00 00 00 1c 50 18 ff ff 00 00 00 00 0d 0a 43 4f 52 45 2d 53 57 30 31 23 20',
+                        verbose: 'Frame 5: 67 bytes on wire\nTelnet\n    Data: \\r\\nCORE-SW01# '
+                    },
+                    {
+                        no: 6, time: 2.610000, src: '192.168.254.100', dst: '192.168.254.2', proto: 'TELNET', len: 75,
+                        info: 'Telnet Data: show running-config\\r\\n', stream: 0, dir: 'c2s',
+                        streamPayload: 'show running-config\r\n',
+                        fields: { 'ip.src': '192.168.254.100', 'ip.dst': '192.168.254.2', 'tcp.srcport': 50111, 'tcp.dstport': 23, 'telnet.data': 'show running-config\\r\\n' },
+                        hex: '00 1a 2b 3c 4d 08 a4 83 e7 fe 64 00 08 00 45 00 00 3d 80 06 40 00 40 06 11 0b c0 a8 fe 64 c0 a8 fe 02 c3 bf 00 17 00 00 00 1c 00 00 00 3c 50 18 ff ff 00 00 00 00 73 68 6f 77 20 72 75 6e 6e 69 6e 67 2d 63 6f 6e 66 69 67 0d 0a',
+                        verbose: 'Frame 6: 75 bytes on wire\nTelnet\n    Data: show running-config\\r\\n'
+                    }
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // 09. ARP SPOOFING & GATEWAY MITM
+            // ---------------------------------------------------------------------
+            {
+                id: 'inc-09',
+                shortName: '09. ARP Spoofing',
+                ticket: 'INC-2026-09 • ARP / Layer 2',
+                pcap: 'capture_09_arp.pcap',
+                title: 'Layer 2 ARP Cache Poisoning & Gateway Impersonation',
+                brief: 'Endpoints on subnet 192.168.1.0/24 experienced sudden connectivity disruption and Man-in-the-Middle interception. Use TShark to inspect ARP replies and identify both the legitimate default gateway MAC (192.168.1.1) and the rogue MAC poisoning local ARP caches.',
+                takeaway: 'Because ARP is stateless and unauthenticated, hosts accept unsolicited ARP replies and overwrite gateway MAC mappings. Enabling Dynamic ARP Inspection (DAI) with DHCP Snooping on access switches drops forged ARP replies at the port edge.',
+                quickChips: [
+                    'tshark -r capture_09_arp.pcap -Y "arp"',
+                    'tshark -r capture_09_arp.pcap -Y "arp" -T fields -E header=y -e frame.number -e arp.src.proto_ipv4 -e arp.src.hw_mac -e arp.duplicate-address-detected',
+                    'tshark -r capture_09_arp.pcap -Y "arp.duplicate-address-detected" -V'
+                ],
+                steps: [
+                    {
+                        label: 'Step 1: Display All Layer 2 ARP Frames',
+                        cmd: 'tshark -r capture_09_arp.pcap -Y "arp"',
+                        explain: 'Reveals the initial ARP request/reply followed by duplicate IP warnings.'
+                    },
+                    {
+                        label: 'Step 2: Extract Claimed IP-to-MAC Bindings',
+                        cmd: 'tshark -r capture_09_arp.pcap -Y "arp" -T fields -E header=y -e frame.number -e arp.src.proto_ipv4 -e arp.src.hw_mac -e arp.duplicate-address-detected',
+                        explain: 'Contrasts legitimate gateway MAC 00:1a:2b:3c:4d:01 against rogue MAC de:ad:be:ef:13:37.'
+                    },
+                    {
+                        label: 'Step 3: Inspect Duplicate IP Expert Warning (-V)',
+                        cmd: 'tshark -r capture_09_arp.pcap -Y "frame.number == 3" -V',
+                        explain: 'Shows TShark expert analysis flagging conflicting MAC ownership for 192.168.1.1.'
+                    }
+                ],
+                packets: [
+                    {
+                        no: 1, time: 0.000000, src: 'a4:83:e7:22:11:00', dst: 'ff:ff:ff:ff:ff:ff', proto: 'ARP', len: 42,
+                        info: 'Who has 192.168.1.1? Tell 192.168.1.25', stream: 0, dir: 'c2s',
+                        fields: { 'arp.src.proto_ipv4': '192.168.1.25', 'arp.src.hw_mac': 'a4:83:e7:22:11:00', 'arp.duplicate-address-detected': '0' },
+                        hex: 'ff ff ff ff ff ff a4 83 e7 22 11 00 08 06 00 01 08 00 06 04 00 01 a4 83 e7 22 11 00 c0 a8 01 19 00 00 00 00 00 00 c0 a8 01 01',
+                        verbose: 'Frame 1: 42 bytes on wire\nAddress Resolution Protocol (request)\n    Opcode: request (1)\n    Sender MAC address: a4:83:e7:22:11:00\n    Sender IP address: 192.168.1.25\n    Target IP address: 192.168.1.1'
+                    },
+                    {
+                        no: 2, time: 0.001100, src: '00:1a:2b:3c:4d:01', dst: 'a4:83:e7:22:11:00', proto: 'ARP', len: 42,
+                        info: '192.168.1.1 is at 00:1a:2b:3c:4d:01', stream: 0, dir: 's2c',
+                        fields: { 'arp.src.proto_ipv4': '192.168.1.1', 'arp.src.hw_mac': '00:1a:2b:3c:4d:01', 'arp.duplicate-address-detected': '0' },
+                        hex: 'a4 83 e7 22 11 00 00 1a 2b 3c 4d 01 08 06 00 01 08 00 06 04 00 02 00 1a 2b 3c 4d 01 c0 a8 01 01 a4 83 e7 22 11 00 c0 a8 01 19',
+                        verbose: 'Frame 2: 42 bytes on wire\nAddress Resolution Protocol (reply)\n    Opcode: reply (2)\n    Sender MAC address: 00:1a:2b:3c:4d:01\n    Sender IP address: 192.168.1.1'
+                    },
+                    {
+                        no: 3, time: 0.410000, src: 'de:ad:be:ef:13:37', dst: 'a4:83:e7:22:11:00', proto: 'ARP', len: 42,
+                        info: '192.168.1.1 is at de:ad:be:ef:13:37 (duplicate use of 192.168.1.1 detected!)', stream: 0, dir: 'c2s',
+                        fields: { 'arp.src.proto_ipv4': '192.168.1.1', 'arp.src.hw_mac': 'de:ad:be:ef:13:37', 'arp.duplicate-address-detected': '1' },
+                        hex: 'a4 83 e7 22 11 00 de ad be ef 13 37 08 06 00 01 08 00 06 04 00 02 de ad be ef 13 37 c0 a8 01 01 a4 83 e7 22 11 00 c0 a8 01 19',
+                        verbose: 'Frame 3: 42 bytes on wire\nAddress Resolution Protocol (reply)\n    Sender MAC address: de:ad:be:ef:13:37\n    Sender IP address: 192.168.1.1\n    [Expert Info (Warning/Protocol): Duplicate IP address detected for 192.168.1.1 (00:1a:2b:3c:4d:01 and de:ad:be:ef:13:37)]'
+                    },
+                    {
+                        no: 4, time: 0.910000, src: 'de:ad:be:ef:13:37', dst: 'ff:ff:ff:ff:ff:ff', proto: 'ARP', len: 42,
+                        info: 'Gratuitous ARP for 192.168.1.1 (Reply)', stream: 0, dir: 'c2s',
+                        fields: { 'arp.src.proto_ipv4': '192.168.1.1', 'arp.src.hw_mac': 'de:ad:be:ef:13:37', 'arp.duplicate-address-detected': '1' },
+                        hex: 'ff ff ff ff ff ff de ad be ef 13 37 08 06 00 01 08 00 06 04 00 02 de ad be ef 13 37 c0 a8 01 01 ff ff ff ff ff ff c0 a8 01 01',
+                        verbose: 'Frame 4: 42 bytes on wire\nAddress Resolution Protocol (reply/gratuitous)\n    Sender MAC address: de:ad:be:ef:13:37\n    Sender IP address: 192.168.1.1'
+                    }
+                ]
+            },
+
+            // ---------------------------------------------------------------------
+            // 10. TCP PERFORMANCE — ZERO WINDOW & FAST RETRANSMISSION
+            // ---------------------------------------------------------------------
+            {
+                id: 'inc-10',
+                shortName: '10. TCP Performance',
+                ticket: 'INC-2026-10 • TCP Performance',
+                pcap: 'capture_10_tcp_perf.pcap',
+                title: 'TCP ZeroWindow Flow-Control Stall & Fast Retransmission',
+                brief: 'Diagnose slow ERP report downloads between client 10.50.1.20 and server 10.50.2.80. Use TShark TCP analysis filters and conversation statistics to separate an endpoint socket-buffer stall ([TCP ZeroWindow]) from packet-loss recovery ([TCP Fast Retransmission]).',
+                takeaway: 'A [TCP ZeroWindow] indicates the receiving application cannot drain its socket buffer fast enough (an endpoint CPU/disk bottleneck rather than network congestion), whereas 3 Duplicate ACKs triggering a [TCP Fast Retransmission] indicates single-segment packet loss along the path.',
+                quickChips: [
+                    'tshark -r capture_10_tcp_perf.pcap -Y "tcp.analysis.flags"',
+                    'tshark -r capture_10_tcp_perf.pcap -Y "tcp.analysis.flags" -T fields -E header=y -e frame.number -e frame.time_relative -e ip.src -e tcp.analysis.zero_window -e tcp.analysis.fast_retransmission',
+                    'tshark -r capture_10_tcp_perf.pcap -z conv,tcp',
+                    'tshark -r capture_10_tcp_perf.pcap -Y "frame.number == 3" -V'
+                ],
+                steps: [
+                    {
+                        label: 'Step 1: Isolate All TCP Expert Analysis Anomalies',
+                        cmd: 'tshark -r capture_10_tcp_perf.pcap -Y "tcp.analysis.flags"',
+                        explain: 'Filters out healthy data segments to highlight ZeroWindow, Dup ACKs, and Fast Retransmissions.'
+                    },
+                    {
+                        label: 'Step 2: Extract Timestamps & Specific TCP Anomaly Flags',
+                        cmd: 'tshark -r capture_10_tcp_perf.pcap -Y "tcp.analysis.flags" -T fields -E header=y -e frame.number -e frame.time_relative -e ip.src -e tcp.analysis.zero_window -e tcp.analysis.fast_retransmission',
+                        explain: 'Pinpoints which host advertised ZeroWindow and when Fast Retransmission occurred.'
+                    },
+                    {
+                        label: 'Step 3: Review TCP Conversation Statistics',
+                        cmd: 'tshark -r capture_10_tcp_perf.pcap -z conv,tcp',
+                        explain: 'Displays aggregate frame and byte counters for the client-server TCP conversation.'
+                    }
+                ],
+                packets: [
+                    {
+                        no: 1, time: 0.000000, src: '10.50.1.20', dst: '10.50.2.80', proto: 'HTTP', len: 112,
+                        info: 'GET /reports/q4_ledger.pdf HTTP/1.1', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '10.50.1.20', 'ip.dst': '10.50.2.80', 'tcp.srcport': 52100, 'tcp.dstport': 80, 'http.request.method': 'GET', 'http.request.uri': '/reports/q4_ledger.pdf' },
+                        hex: '00 1a 2b 3c 4d 0a a4 83 e7 32 01 14 08 00 45 00 00 62 90 01 40 00 40 06 11 10 0a 32 01 14 0a 32 02 50 cb 84 00 50 00 00 00 01 00 00 00 01 50 18 ff ff 00 00 00 00 47 45 54 20 2f 72 65 70 6f 72 74 73 2f 71 34 5f 6c 65 64 67 65 72 2e 70 64 66',
+                        verbose: 'Frame 1: 112 bytes on wire\nHypertext Transfer Protocol\n    GET /reports/q4_ledger.pdf HTTP/1.1'
+                    },
+                    {
+                        no: 2, time: 0.004000, src: '10.50.2.80', dst: '10.50.1.20', proto: 'TCP', len: 1514,
+                        info: '80 → 52100 [ACK] Seq=1 Ack=59 Win=65535 Len=1460', stream: 0, dir: 's2c',
+                        fields: { 'ip.src': '10.50.2.80', 'ip.dst': '10.50.1.20', 'tcp.srcport': 80, 'tcp.dstport': 52100 },
+                        hex: 'a4 83 e7 32 01 14 00 1a 2b 3c 4d 0a 08 00 45 00 05 dc 90 02 40 00 40 06 0b 95 0a 32 02 50 0a 32 01 14 00 50 cb 84 00 00 00 01 00 00 00 3b 50 10 ff ff 00 00 00 00 25 50 44 46 2d 31 2e 37',
+                        verbose: 'Frame 2: 1514 bytes on wire\nTransmission Control Protocol, Src Port: 80, Dst Port: 52100, Seq: 1, Ack: 59, Len: 1460'
+                    },
+                    {
+                        no: 3, time: 0.005200, src: '10.50.1.20', dst: '10.50.2.80', proto: 'TCP', len: 54,
+                        info: '[TCP ZeroWindow] 52100 → 80 [ACK] Seq=59 Ack=1461 Win=0 Len=0', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '10.50.1.20', 'ip.dst': '10.50.2.80', 'tcp.srcport': 52100, 'tcp.dstport': 80, 'tcp.analysis.zero_window': '1', 'tcp.analysis.fast_retransmission': '0' },
+                        hex: '00 1a 2b 3c 4d 0a a4 83 e7 32 01 14 08 00 45 00 00 28 90 03 40 00 40 06 11 48 0a 32 01 14 0a 32 02 50 cb 84 00 50 00 00 00 3b 00 00 05 b5 50 10 00 00 00 00 00 00',
+                        verbose: 'Frame 3: 54 bytes on wire\nTransmission Control Protocol, Src Port: 52100, Dst Port: 80, Seq: 59, Ack: 1461, Len: 0\n    Window: 0\n    [SEQ/ACK analysis]\n        [TCP ZeroWindow]'
+                    },
+                    {
+                        no: 4, time: 0.850000, src: '10.50.1.20', dst: '10.50.2.80', proto: 'TCP', len: 54,
+                        info: '[TCP Window Update] 52100 → 80 [ACK] Seq=59 Ack=1461 Win=32768 Len=0', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '10.50.1.20', 'ip.dst': '10.50.2.80', 'tcp.srcport': 52100, 'tcp.dstport': 80, 'tcp.analysis.zero_window': '0', 'tcp.analysis.fast_retransmission': '0' },
+                        hex: '00 1a 2b 3c 4d 0a a4 83 e7 32 01 14 08 00 45 00 00 28 90 04 40 00 40 06 11 47 0a 32 01 14 0a 32 02 50 cb 84 00 50 00 00 00 3b 00 00 05 b5 50 10 80 00 00 00 00 00',
+                        verbose: 'Frame 4: 54 bytes on wire\nTransmission Control Protocol\n    Window: 32768\n    [TCP Window Update]'
+                    },
+                    {
+                        no: 5, time: 0.855000, src: '10.50.1.20', dst: '10.50.2.80', proto: 'TCP', len: 54,
+                        info: '[TCP Dup ACK 4#1] 52100 → 80 [ACK] Seq=59 Ack=2921 Win=32768 Len=0', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '10.50.1.20', 'ip.dst': '10.50.2.80', 'tcp.srcport': 52100, 'tcp.dstport': 80, 'tcp.analysis.zero_window': '0', 'tcp.analysis.fast_retransmission': '0' },
+                        hex: '00 1a 2b 3c 4d 0a a4 83 e7 32 01 14 08 00 45 00 00 28 90 05 40 00 40 06 11 46 0a 32 01 14 0a 32 02 50 cb 84 00 50 00 00 00 3b 00 00 0b 69 50 10 80 00 00 00 00 00',
+                        verbose: 'Frame 5: 54 bytes on wire\nTransmission Control Protocol\n    [TCP Dup ACK 4#1]'
+                    },
+                    {
+                        no: 6, time: 0.855400, src: '10.50.1.20', dst: '10.50.2.80', proto: 'TCP', len: 54,
+                        info: '[TCP Dup ACK 4#2] 52100 → 80 [ACK] Seq=59 Ack=2921 Win=32768 Len=0', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '10.50.1.20', 'ip.dst': '10.50.2.80', 'tcp.srcport': 52100, 'tcp.dstport': 80, 'tcp.analysis.zero_window': '0', 'tcp.analysis.fast_retransmission': '0' },
+                        hex: '00 1a 2b 3c 4d 0a a4 83 e7 32 01 14 08 00 45 00 00 28 90 06 40 00 40 06 11 45 0a 32 01 14 0a 32 02 50 cb 84 00 50 00 00 00 3b 00 00 0b 69 50 10 80 00 00 00 00 00',
+                        verbose: 'Frame 6: 54 bytes on wire\nTransmission Control Protocol\n    [TCP Dup ACK 4#2]'
+                    },
+                    {
+                        no: 7, time: 0.855800, src: '10.50.1.20', dst: '10.50.2.80', proto: 'TCP', len: 54,
+                        info: '[TCP Dup ACK 4#3] 52100 → 80 [ACK] Seq=59 Ack=2921 Win=32768 Len=0', stream: 0, dir: 'c2s',
+                        fields: { 'ip.src': '10.50.1.20', 'ip.dst': '10.50.2.80', 'tcp.srcport': 52100, 'tcp.dstport': 80, 'tcp.analysis.zero_window': '0', 'tcp.analysis.fast_retransmission': '0' },
+                        hex: '00 1a 2b 3c 4d 0a a4 83 e7 32 01 14 08 00 45 00 00 28 90 07 40 00 40 06 11 44 0a 32 01 14 0a 32 02 50 cb 84 00 50 00 00 00 3b 00 00 0b 69 50 10 80 00 00 00 00 00',
+                        verbose: 'Frame 7: 54 bytes on wire\nTransmission Control Protocol\n    [TCP Dup ACK 4#3]'
+                    },
+                    {
+                        no: 8, time: 0.857100, src: '10.50.2.80', dst: '10.50.1.20', proto: 'TCP', len: 1514,
+                        info: '[TCP Fast Retransmission] 80 → 52100 [PSH, ACK] Seq=2921 Ack=59 Win=65535 Len=1460', stream: 0, dir: 's2c',
+                        fields: { 'ip.src': '10.50.2.80', 'ip.dst': '10.50.1.20', 'tcp.srcport': 80, 'tcp.dstport': 52100, 'tcp.analysis.zero_window': '0', 'tcp.analysis.fast_retransmission': '1' },
+                        hex: 'a4 83 e7 32 01 14 00 1a 2b 3c 4d 0a 08 00 45 00 05 dc 90 08 40 00 40 06 0b 8f 0a 32 02 50 0a 32 01 14 00 50 cb 84 00 00 0b 69 00 00 00 3b 50 18 ff ff 00 00 00 00 25 45 4f 46 0d 0a',
+                        verbose: 'Frame 8: 1514 bytes on wire\nTransmission Control Protocol, Src Port: 80, Dst Port: 52100, Seq: 2921, Ack: 59, Len: 1460\n    [SEQ/ACK analysis]\n        [TCP Fast Retransmission]'
+                    }
+                ]
+            }
+        ];
+
+        /* =========================================================================
+           STATE & HISTORY
+           ========================================================================= */
+        let currentIdx = 0;
+        let visitedIds = JSON.parse(localStorage.getItem('tshark_lab_visited') || '["inc-01"]');
+        let cmdHistory = [];
+        let historyCursor = -1;
+
+        const ALL_FIELDS = [
+            'frame.number', 'frame.time_relative', 'ip.src', 'ip.dst',
+            'tcp.srcport', 'tcp.dstport', 'udp.srcport', 'udp.dstport',
+            'http.request.method', 'http.request.uri', 'http.file_data', 'http.cookie',
+            'sip.Method', 'sip.Status-Code', 'sip.Call-ID', 'rtp.ssrc',
+            'tls.handshake.extensions_server_name', 'tls.alert_message.desc',
+            'kerberos.CNameString', 'kerberos.SNameString', 'kerberos.etype',
+            'ntlmssp.auth.username', 'ntlmssp.auth.domain', 'smb2.filename', 'smb2.tree',
+            'ldap.name', 'ldap.simple', 'dns.qry.name', 'dns.qry.type',
+            'telnet.data', 'arp.src.proto_ipv4', 'arp.src.hw_mac', 'arp.duplicate-address-detected',
+            'tcp.analysis.zero_window', 'tcp.analysis.fast_retransmission'
+        ];
+
+        /* =========================================================================
+           DISPLAY FILTER ENGINE (-Y)
+           ========================================================================= */
+        function evalDisplayClause(pkt, rawClause) {
+            const c = rawClause.trim();
+            if (!c) return true;
+            if (c.startsWith('!(') && c.endsWith(')')) return !evalDisplayClause(pkt, c.slice(2, -1));
+            if (c.startsWith('!')) return !evalDisplayClause(pkt, c.slice(1));
+
+            const lower = c.toLowerCase();
+            const pLower = pkt.proto.toLowerCase();
+
+            // Protocol & flag keywords
+            if (lower === 'http') return pLower === 'http';
+            if (lower === 'sip') return pLower === 'sip';
+            if (lower === 'rtp') return pLower === 'rtp';
+            if (lower === 'tls' || lower === 'tlsv1.3') return pLower === 'tlsv1.3' || pLower === 'tls';
+            if (lower === 'kerberos' || lower === 'krb5') return pLower === 'krb5' || pLower === 'kerberos';
+            if (lower === 'smb2') return pLower === 'smb2' || pLower === 'ntlmssp';
+            if (lower === 'ntlmssp') return pLower === 'ntlmssp' || Boolean(pkt.fields['ntlmssp.auth.username']);
+            if (lower === 'ldap') return pLower === 'ldap';
+            if (lower === 'dns') return pLower === 'dns';
+            if (lower === 'telnet') return pLower === 'telnet';
+            if (lower === 'arp') return pLower === 'arp';
+            if (lower === 'udp') return pkt.fields['udp.srcport'] !== undefined;
+            if (lower === 'tcp') return pkt.fields['tcp.srcport'] !== undefined;
+            if (lower === 'tcp.analysis.flags') return pkt.info.includes('[TCP ');
+            if (lower === 'arp.duplicate-address-detected') return pkt.fields['arp.duplicate-address-detected'] === '1';
+
+            // Bare field existence check (e.g., -Y "ldap.simple" or -Y "tls.alert_message.desc")
+            const exactFieldKey = Object.keys(pkt.fields).find(k => k.toLowerCase() === lower);
+            if (exactFieldKey) {
+                const v = String(pkt.fields[exactFieldKey]);
+                return v !== '' && v !== '0';
+            }
+
+            // Binary operator check: ==, eq, !=, ne, contains
+            const m = c.match(/^([a-zA-Z0-9_.-]+)\s*(==|eq|!=|ne|contains)\s*(.+)$/i);
+            if (!m) {
+                // Check if it was a known field not present in this packet
+                if (ALL_FIELDS.some(f => f.toLowerCase() === lower)) return false;
+                throw new Error(`Invalid display filter syntax: "${c}"`);
+            }
+
+            const fieldName = m[1];
+            const op = m[2].toLowerCase();
+            const targetVal = m[3].trim().replace(/^["']|["']$/g, '');
+            const targetLower = targetVal.toLowerCase();
+
+            // Special composite fields
+            if (fieldName.toLowerCase() === 'ip.addr') {
+                const s = pkt.fields['ip.src'] || '';
+                const d = pkt.fields['ip.dst'] || '';
+                if (op === '==' || op === 'eq') return s === targetVal || d === targetVal;
+                if (op === '!=' || op === 'ne') return s !== targetVal || d !== targetVal;
+                return s.includes(targetVal) || d.includes(targetVal);
+            }
+            if (fieldName.toLowerCase() === 'tcp.port') {
+                const sp = String(pkt.fields['tcp.srcport'] ?? '');
+                const dp = String(pkt.fields['tcp.dstport'] ?? '');
+                if (!sp && !dp) return false;
+                if (op === '==' || op === 'eq') return sp === targetVal || dp === targetVal;
+                if (op === '!=' || op === 'ne') return sp !== targetVal || dp !== targetVal;
+                return false;
+            }
+            if (fieldName.toLowerCase() === 'udp.port') {
+                const sp = String(pkt.fields['udp.srcport'] ?? '');
+                const dp = String(pkt.fields['udp.dstport'] ?? '');
+                if (!sp && !dp) return false;
+                if (op === '==' || op === 'eq') return sp === targetVal || dp === targetVal;
+                if (op === '!=' || op === 'ne') return sp !== targetVal || dp !== targetVal;
+                return false;
+            }
+            if (fieldName.toLowerCase() === 'frame.number') {
+                const fn = String(pkt.no);
+                if (op === '==' || op === 'eq') return fn === targetVal;
+                if (op === '!=' || op === 'ne') return fn !== targetVal;
+                return false;
+            }
+
+            const matchedKey = Object.keys(pkt.fields).find(k => k.toLowerCase() === fieldName.toLowerCase());
+            if (!matchedKey) return false;
+
+            const actualStr = String(pkt.fields[matchedKey]).toLowerCase();
+            if (op === '==' || op === 'eq') return actualStr === targetLower;
+            if (op === '!=' || op === 'ne') return actualStr !== targetLower;
+            if (op === 'contains') return actualStr.includes(targetLower);
+            return false;
+        }
+
+        function applyDisplayFilter(packets, filterExpr) {
+            if (!filterExpr || !filterExpr.trim()) return packets;
+            const orParts = filterExpr.split(/\s*(?:\|\||\bor\b)\s*/i);
+            return packets.filter(pkt =>
+                orParts.some(orSub =>
+                    orSub.split(/\s*(?:&&|\band\b)\s*/i).every(clause => evalDisplayClause(pkt, clause))
+                )
+            );
+        }
+
+        /* =========================================================================
+           SHELL TOKENIZER & TSHARK CLI EXECUTION ENGINE
+           ========================================================================= */
+        function tokenizeArgs(str) {
+            const tokens = [];
+            let cur = '';
+            let quote = null;
+            for (let i = 0; i < str.length; i++) {
+                const ch = str[i];
+                if (quote) {
+                    if (ch === quote) {
+                        quote = null;
+                    } else {
+                        cur += ch;
+                    }
+                } else if (ch === '"' || ch === "'") {
+                    quote = ch;
+                } else if (/\s/.test(ch)) {
+                    if (cur.length > 0) {
+                        tokens.push(cur);
+                        cur = '';
+                    }
+                } else {
+                    cur += ch;
+                }
+            }
+            if (cur.length > 0) tokens.push(cur);
+            return tokens;
+        }
+
+        function formatHexBlock(hexStr) {
+            const bytes = hexStr.trim().split(/\s+/);
+            const lines = [];
+            for (let i = 0; i < bytes.length; i += 16) {
+                const slice = bytes.slice(i, i + 16);
+                const off = i.toString(16).padStart(4, '0');
+                const hexPart = slice.join(' ').padEnd(47, ' ');
+                const asciiPart = slice.map(h => {
+                    const code = parseInt(h, 16);
+                    return (code >= 32 && code <= 126) ? String.fromCharCode(code) : '.';
+                }).join('');
+                lines.push(`${off}  ${hexPart}  ${asciiPart}`);
+            }
+            return lines.join('\n');
+        }
+
+        function runTsharkCommand(rawCmd) {
+            // Split UNIX pipes first (respecting quotes)
+            const pipeStages = [];
+            let buf = '';
+            let q = null;
+            for (let i = 0; i < rawCmd.length; i++) {
+                const ch = rawCmd[i];
+                if (q) {
+                    if (ch === q) q = null;
+                    buf += ch;
+                } else if (ch === '"' || ch === "'") {
+                    q = ch;
+                    buf += ch;
+                } else if (ch === '|' && rawCmd[i + 1] !== '|' && rawCmd[i - 1] !== '|') {
+                    pipeStages.push(buf.trim());
+                    buf = '';
+                } else {
+                    buf += ch;
+                }
+            }
+            if (buf.trim()) pipeStages.push(buf.trim());
+
+            const baseTokens = tokenizeArgs(pipeStages[0]);
+            if (baseTokens.length === 0) return { type: 'table', text: '' };
+
+            const bin = baseTokens[0];
+
+            // Built-in UNIX helper commands
+            if (bin === 'ls') {
+                return {
+                    type: 'table',
+                    text: SCENARIOS.map(s => `-rw-r--r-- 1 analyst soc  ${(s.packets.length * 148).toString().padStart(5, ' ')} Nov 23 19:45 ${s.pcap}`).join('\n')
+                };
+            }
+            if (bin === 'help') {
+                return {
+                    type: 'header',
+                    text: [
+                        'Available Commands in SOC Terminal:',
+                        '  tshark -r <file.pcap> [options]',
+                        '    -Y "<filter>"              Apply Wireshark display filter',
+                        '    -T fields -e <field> ...   Extract protocol fields',
+                        '    -E header=y|n              Include column headers',
+                        '    -E separator=,|t|/s        Field delimiter (comma, tab, space)',
+                        '    -E quote=d|s|n             Quote style (double, single, none)',
+                        '    -V                         Verbose full protocol dissection tree',
+                        '    -x                         Hex + ASCII packet byte dump',
+                        '    -c <count>                 Limit output to first N packets',
+                        '    -z io,phs                  Protocol Hierarchy Statistics',
+                        '    -z conv,ip | conv,tcp      Endpoint Conversation Statistics',
+                        '    -z follow,tcp|udp,ascii,N  Reconstruct TCP/UDP Stream N',
+                        '  ls                           List all 10 scenario PCAP files',
+                        '  fields                       List extractable -e protocol fields',
+                        '  clear                        Clear terminal scrollback'
+                    ].join('\n')
+                };
+            }
+            if (bin === 'fields') {
+                return {
+                    type: 'table',
+                    text: 'Supported -e Extraction Fields:\n  ' + ALL_FIELDS.join('\n  ')
+                };
+            }
+            if (bin !== 'tshark') {
+                return { type: 'err', text: `bash: ${bin}: command not found. Type "help" or run a "tshark" command.` };
+            }
+
+            // Parse tshark flags
+            let targetScen = SCENARIOS[currentIdx];
+            let displayFilter = '';
+            let outputFormat = 'summary'; // 'summary' | 'fields'
+            const extractFields = [];
+            let optHeader = false;
+            let optSep = '\t';
+            let optQuote = '';
+            let verbose = false;
+            let hexDump = false;
+            let countLimit = Infinity;
+            const zStats = [];
+
+            for (let i = 1; i < baseTokens.length; i++) {
+                const tok = baseTokens[i];
+                if (tok === '-r' && baseTokens[i + 1]) {
+                    const fname = baseTokens[++i];
+                    const foundIdx = SCENARIOS.findIndex(s => s.pcap === fname);
+                    if (foundIdx === -1) {
+                        return { type: 'err', text: `tshark: "${fname}" could not be opened: No such file or directory. Run "ls" to see available pcaps.` };
+                    }
+                    if (foundIdx !== currentIdx) {
+                        selectScenario(foundIdx, false);
+                    }
+                    targetScen = SCENARIOS[foundIdx];
+                } else if (tok === '-Y' && baseTokens[i + 1]) {
+                    displayFilter = baseTokens[++i];
+                } else if (tok === '-T' && baseTokens[i + 1]) {
+                    const mode = baseTokens[++i];
+                    if (mode !== 'fields') {
+                        return { type: 'err', text: `tshark: Unsupported -T mode "${mode}". Use "-T fields".` };
+                    }
+                    outputFormat = 'fields';
+                } else if (tok === '-e' && baseTokens[i + 1]) {
+                    extractFields.push(baseTokens[++i]);
+                } else if (tok === '-E' && baseTokens[i + 1]) {
+                    const kv = baseTokens[++i];
+                    if (kv.startsWith('header=')) optHeader = kv.endsWith('y');
+                    if (kv.startsWith('separator=')) {
+                        const s = kv.slice('separator='.length);
+                        optSep = (s === 't' || s === '\\t') ? '\t' : (s === '/s') ? ' ' : s;
+                    }
+                    if (kv.startsWith('quote=')) {
+                        const qv = kv.slice('quote='.length);
+                        optQuote = qv === 'd' ? '"' : qv === 's' ? "'" : '';
+                    }
+                } else if (tok === '-V') {
+                    verbose = true;
+                } else if (tok === '-x') {
+                    hexDump = true;
+                } else if (tok === '-c' && baseTokens[i + 1]) {
+                    countLimit = parseInt(baseTokens[++i], 10) || Infinity;
+                } else if (tok === '-z' && baseTokens[i + 1]) {
+                    zStats.push(baseTokens[++i]);
+                } else if (tok === '-q') {
+                    // quiet flag accepted
+                } else {
+                    return { type: 'err', text: `tshark: Invalid or incomplete option "${tok}". Type "help" for syntax.` };
+                }
+            }
+
+            // Apply display filter (-Y)
+            let matchedPackets = [];
+            try {
+                matchedPackets = applyDisplayFilter(targetScen.packets, displayFilter);
+            } catch (e) {
+                return { type: 'err', text: `tshark: ${e.message}` };
+            }
+
+            if (countLimit < matchedPackets.length) {
+                matchedPackets = matchedPackets.slice(0, countLimit);
+            }
+
+            let outputLines = [];
+
+            // Handle -z follow,tcp|udp,ascii,<stream>
+            const followOpt = zStats.find(z => z.startsWith('follow,'));
+            if (followOpt) {
+                const parts = followOpt.split(',');
+                const proto = (parts[1] || 'tcp').toLowerCase();
+                const streamNum = parseInt(parts[3] || '0', 10);
+                const streamPkts = targetScen.packets.filter(p => (p.stream || 0) === streamNum);
+
+                if (streamPkts.length === 0) {
+                    return { type: 'warn', text: `Follow ${proto.toUpperCase()} Stream ${streamNum}: No packets found in stream ${streamNum}.` };
+                }
+
+                const first = streamPkts[0];
+                const last = streamPkts[streamPkts.length - 1];
+                outputLines.push('===================================================================');
+                outputLines.push(`Follow: ${proto},ascii`);
+                outputLines.push(`Filter: ${proto}.stream eq ${streamNum}`);
+                outputLines.push(`Node 0: ${first.src}`);
+                outputLines.push(`Node 1: ${first.dst}`);
+
+                let foundPayload = false;
+                streamPkts.forEach(p => {
+                    if (p.streamPayload) {
+                        foundPayload = true;
+                        const prefix = p.dir === 's2c' ? '    [Server -> Client] ' : '[Client -> Server] ';
+                        outputLines.push(prefix + p.streamPayload.replace(/\r\n/g, '\n' + (p.dir === 's2c' ? '    ' : '')));
+                    }
+                });
+                if (!foundPayload) {
+                    outputLines.push('[Control handshake stream — no application payload bytes]');
+                }
+                outputLines.push('===================================================================');
+            } else if (outputFormat === 'fields') {
+                if (extractFields.length === 0) {
+                    return { type: 'err', text: 'tshark: "-T fields" requires at least one "-e <field>" option.' };
+                }
+                if (optHeader) {
+                    outputLines.push(extractFields.join(optSep));
+                }
+                matchedPackets.forEach(pkt => {
+                    const rowVals = extractFields.map(f => {
+                        let val = '';
+                        if (f === 'frame.number') val = String(pkt.no);
+                        else if (f === 'frame.time_relative') val = pkt.time.toFixed(6);
+                        else {
+                            const key = Object.keys(pkt.fields).find(k => k.toLowerCase() === f.toLowerCase());
+                            val = key ? String(pkt.fields[key]) : '';
+                        }
+                        return optQuote ? `${optQuote}${val}${optQuote}` : val;
+                    });
+                    outputLines.push(rowVals.join(optSep));
+                });
+            } else if (zStats.length === 0 || verbose || hexDump) {
+                matchedPackets.forEach(pkt => {
+                    const summary = `${String(pkt.no).padStart(3, ' ')} ${pkt.time.toFixed(6).padStart(10, ' ')} ${pkt.src.padEnd(16, ' ')} → ${pkt.dst.padEnd(16, ' ')} ${pkt.proto.padEnd(8, ' ')} ${String(pkt.len).padStart(4, ' ')} ${pkt.info}`;
+                    outputLines.push(summary);
+                    if (verbose) {
+                        outputLines.push(pkt.verbose);
+                        outputLines.push('');
+                    }
+                    if (hexDump) {
+                        outputLines.push(formatHexBlock(pkt.hex));
+                        outputLines.push('');
+                    }
+                });
+            }
+
+            // Append -z io,phs (Protocol Hierarchy Statistics)
+            if (zStats.includes('io,phs')) {
+                const totalFrames = matchedPackets.length;
+                const totalBytes = matchedPackets.reduce((acc, p) => acc + p.len, 0);
+                const counts = {};
+                matchedPackets.forEach(p => {
+                    counts[p.proto] = counts[p.proto] || { frames: 0, bytes: 0 };
+                    counts[p.proto].frames++;
+                    counts[p.proto].bytes += p.len;
+                });
+                outputLines.push('');
+                outputLines.push('===================================================================');
+                outputLines.push('Protocol Hierarchy Statistics');
+                outputLines.push(`Filter: ${displayFilter || '<none>'}`);
+                outputLines.push('');
+                outputLines.push(`eth                                      frames:${totalFrames} bytes:${totalBytes}`);
+                Object.entries(counts).forEach(([proto, st]) => {
+                    outputLines.push(`  ${proto.toLowerCase().padEnd(38, ' ')} frames:${st.frames} bytes:${st.bytes}`);
+                });
+                outputLines.push('===================================================================');
+            }
+
+            // Append -z conv,ip or conv,tcp
+            const convOpt = zStats.find(z => z.startsWith('conv,'));
+            if (convOpt) {
+                const convType = convOpt.split(',')[1] || 'ip';
+                const map = {};
+                matchedPackets.forEach(p => {
+                    const pair = `${p.src}  <->  ${p.dst}`;
+                    map[pair] = map[pair] || { frames: 0, bytes: 0 };
+                    map[pair].frames++;
+                    map[pair].bytes += p.len;
+                });
+                outputLines.push('');
+                outputLines.push('================================================================================');
+                outputLines.push(`${convType.toUpperCase()} Conversations`);
+                outputLines.push(`Filter:${displayFilter || '<No Filter>'}`);
+                outputLines.push('                                               |       Total       |');
+                outputLines.push('                                               | Frames |  Bytes   |');
+                Object.entries(map).forEach(([pair, st]) => {
+                    outputLines.push(`${pair.padEnd(46, ' ')}   ${String(st.frames).padStart(6, ' ')}   ${String(st.bytes).padStart(8, ' ')}`);
+                });
+                outputLines.push('================================================================================');
+            }
+
+            let finalLines = outputLines.join('\n').split('\n');
+
+            // Apply UNIX pipe post-processing (| grep, | sort, | uniq -c, | head -n, | wc -l)
+            for (let s = 1; s < pipeStages.length; s++) {
+                const pTokens = tokenizeArgs(pipeStages[s]);
+                const pCmd = pTokens[0];
+                if (pCmd === 'grep') {
+                    const invert = pTokens.includes('-v');
+                    const ignoreCase = pTokens.includes('-i');
+                    const pattern = pTokens.filter(t => !t.startsWith('-'))[1] || '';
+                    finalLines = finalLines.filter(line => {
+                        const hit = ignoreCase
+                            ? line.toLowerCase().includes(pattern.toLowerCase())
+                            : line.includes(pattern);
+                        return invert ? !hit : hit;
+                    });
+                } else if (pCmd === 'sort') {
+                    finalLines = [...finalLines].sort();
+                } else if (pCmd === 'uniq') {
+                    const freq = {};
+                    finalLines.forEach(l => { freq[l] = (freq[l] || 0) + 1; });
+                    finalLines = Object.entries(freq).map(([line, c]) => `${String(c).padStart(7, ' ')} ${line}`);
+                } else if (pCmd === 'head') {
+                    const nIdx = pTokens.indexOf('-n');
+                    const limit = nIdx !== -1 ? parseInt(pTokens[nIdx + 1], 10) : 10;
+                    finalLines = finalLines.slice(0, limit);
+                } else if (pCmd === 'wc' && pTokens.includes('-l')) {
+                    finalLines = [String(finalLines.filter(l => l.trim() !== '').length)];
+                }
+            }
+
+            const resultText = finalLines.join('\n').trim();
+            return {
+                type: resultText ? 'table' : 'warn',
+                text: resultText || '(0 matching lines returned)'
+            };
+        }
+
+        /* =========================================================================
+           UI RENDERING & INTERACTION
+           ========================================================================= */
+        function renderNavigation() {
+            const dropdown = document.getElementById('scenario-dropdown');
+            const strip = document.getElementById('scenario-strip');
+
+            dropdown.innerHTML = SCENARIOS.map((s, idx) => {
+                const done = visitedIds.includes(s.id);
+                return `<option value="${idx}" ${idx === currentIdx ? 'selected' : ''}>${done ? '✓ ' : ''}${s.shortName} — ${s.title}</option>`;
+            }).join('');
+
+            strip.innerHTML = SCENARIOS.map((s, idx) => {
+                const done = visitedIds.includes(s.id);
+                const active = idx === currentIdx;
+                return `
+                    <button type="button" class="scen-tab ${active ? 'active' : ''} ${done ? 'visited' : ''}" onclick="selectScenario(${idx}, true)">
+                        <span class="dot"></span>
+                        <span>${s.shortName}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const pct = Math.round((visitedIds.length / SCENARIOS.length) * 100);
+            document.getElementById('progress-text').textContent = `${visitedIds.length} / ${SCENARIOS.length} Explored`;
+            document.getElementById('progress-fill').style.width = `${pct}%`;
+        }
+
+        function selectScenario(idx, autoIntro = true) {
+            currentIdx = idx;
+            const scen = SCENARIOS[idx];
+
+            if (!visitedIds.includes(scen.id)) {
+                visitedIds.push(scen.id);
+                localStorage.setItem('tshark_lab_visited', JSON.stringify(visitedIds));
+            }
+
+            document.getElementById('guide-ticket').textContent = scen.ticket;
+            document.getElementById('guide-pcap').textContent = scen.pcap;
+            document.getElementById('guide-title').textContent = scen.title;
+            document.getElementById('guide-brief').textContent = scen.brief;
+            document.getElementById('guide-takeaway').textContent = scen.takeaway;
+            document.getElementById('term-active-file').textContent = `Active PCAP: ${scen.pcap}`;
+
+            // Render Walkthrough Steps
+            document.getElementById('guide-steps').innerHTML = scen.steps.map(st => `
+                <div class="step-card">
+                    <div class="step-header">
+                        <span class="step-label">${st.label}</span>
+                        <button type="button" class="run-cmd-btn" onclick="executeCommand('${st.cmd.replace(/"/g, '&quot;')}')">▶ Run in Terminal</button>
+                    </div>
+                    <div class="step-cmd-code">${st.cmd}</div>
+                    <p class="step-explain">${st.explain}</p>
+                </div>
+            `).join('');
+
+            // Render Quick Terminal Chips
+            document.getElementById('term-quick-bar').innerHTML = scen.quickChips.map(c =>
+                `<button type="button" class="term-chip" onclick="executeCommand('${c.replace(/"/g, '&quot;')}')">${c}</button>`
+            ).join('');
+
+            renderNavigation();
+
+            if (autoIntro) {
+                appendOutputBlock(
+                    `# Loaded scenario: ${scen.ticket} (${scen.pcap})`,
+                    `File ${scen.pcap} ready (${scen.packets.length} packets). Click any "Run in Terminal" step on the left or type a tshark command below.`,
+                    'header'
+                );
+            }
+        }
+
+        function appendOutputBlock(cmdLine, outputText, styleType = 'table') {
+            const outEl = document.getElementById('term-output');
+            const block = document.createElement('div');
+            block.className = 'out-block';
+
+            const escapedCmd = cmdLine.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const escapedOut = outputText.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+            const colorClass = styleType === 'err' ? 'out-err'
+                : styleType === 'warn' ? 'out-warn'
+                : styleType === 'header' ? 'out-header'
+                : 'out-table';
+
+            block.innerHTML =
+                `<div class="out-prompt-line">analyst@soc-box:~/pcaps$ <span class="out-prompt-cmd">${escapedCmd}</span></div>` +
+                (escapedOut ? `<div class="${colorClass}">${escapedOut}</div>` : '');
+
+            outEl.appendChild(block);
+            outEl.scrollTop = outEl.scrollHeight;
+        }
+
+        function executeCommand(cmdStr) {
+            const trimmed = cmdStr.trim();
+            if (!trimmed) return;
+
+            cmdHistory.push(trimmed);
+            historyCursor = cmdHistory.length;
+
+            if (trimmed === 'clear') {
+                clearTerminal();
+                return;
+            }
+
+            const res = runTsharkCommand(trimmed);
+            appendOutputBlock(trimmed, res.text, res.type);
+
+            const input = document.getElementById('term-input');
+            input.value = '';
+            input.focus();
+        }
+
+        function clearTerminal() {
+            document.getElementById('term-output').innerHTML = '';
+            document.getElementById('term-input').focus();
+        }
+
+        /* =========================================================================
+           INPUT EVENTS: ENTER, COMMAND HISTORY, AND TAB AUTOCOMPLETE
+           ========================================================================= */
+        const termInput = document.getElementById('term-input');
+
+        termInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                executeCommand(termInput.value);
+            } else if (e.key === 'ArrowUp') {
+                if (cmdHistory.length > 0 && historyCursor > 0) {
+                    historyCursor--;
+                    termInput.value = cmdHistory[historyCursor];
+                    e.preventDefault();
+                }
+            } else if (e.key === 'ArrowDown') {
+                if (historyCursor < cmdHistory.length - 1) {
+                    historyCursor++;
+                    termInput.value = cmdHistory[historyCursor];
+                } else {
+                    historyCursor = cmdHistory.length;
+                    termInput.value = '';
+                }
+                e.preventDefault();
+            } else if (e.key === 'Tab') {
+                e.preventDefault();
+                const val = termInput.value;
+                const parts = val.split(/\s+/);
+                const last = parts[parts.length - 1] || '';
+                if (!last) return;
+
+                const candidates = [
+                    ...SCENARIOS.map(s => s.pcap),
+                    ...ALL_FIELDS,
+                    '-r', '-Y', '-T', 'fields', '-e', '-E', 'header=y', 'separator=,', '-V', '-x', '-c', '-z', 'io,phs', 'conv,ip', 'conv,tcp', 'follow,tcp,ascii,0', 'follow,udp,ascii,0'
+                ];
+                const match = candidates.find(c => c.toLowerCase().startsWith(last.toLowerCase()));
+                if (match) {
+                    parts[parts.length - 1] = match;
+                    termInput.value = parts.join(' ');
+                }
+            }
+        });
+
+        document.getElementById('scenario-dropdown').addEventListener('change', (e) => {
+            selectScenario(parseInt(e.target.value, 10), true);
+        });
+
+        document.getElementById('open-ref-btn').addEventListener('click', () => {
+            document.getElementById('ref-modal').classList.add('open');
+        });
+        document.getElementById('close-ref-btn').addEventListener('click', () => {
+            document.getElementById('ref-modal').classList.remove('open');
+        });
+
+        // Initialize Lab
+        selectScenario(0, true);
+    </script>
+</body>
+</html>

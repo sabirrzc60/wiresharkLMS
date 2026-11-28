@@ -1,0 +1,1819 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OSI Model Simulator</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & THEME VARIABLES
+       ========================================================================== */
+    :root {
+      --bg-app: #121417;
+      --bg-panel: #181b1f;
+      --bg-card: #1d2126;
+      --bg-input: #111316;
+      --bg-pill: #22272d;
+      --bg-pill-hover: #2a3038;
+      --bg-pill-active: #e6e8ec;
+
+      --text-primary: #e6e8ec;
+      --text-secondary: #a1a8b3;
+      --text-muted: #707782;
+      --text-inverse: #121417;
+
+      --border-subtle: #282d35;
+      --border-strong: #373e48;
+
+      --accent-blue: #3b82f6;
+      --accent-green: #22c55e;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+    }
+
+    html[data-theme="light"] {
+      --bg-app: #efede8;
+      --bg-panel: #f7f6f2;
+      --bg-card: #fcfbf8;
+      --bg-input: #eae7e0;
+      --bg-pill: #e5e2da;
+      --bg-pill-hover: #dad6cc;
+      --bg-pill-active: #1b1e23;
+
+      --text-primary: #1b1e23;
+      --text-secondary: #4a505c;
+      --text-muted: #6c727e;
+      --text-inverse: #f7f6f2;
+
+      --border-subtle: #d8d4c8;
+      --border-strong: #bdb7a8;
+
+      --accent-blue: #1d4ed8;
+      --accent-green: #15803d;
+      --accent-amber: #b45309;
+      --accent-red: #b91c1c;
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE STYLES
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    code, pre, .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* ==========================================================================
+       3. TOP UTILITY BAR
+       ========================================================================== */
+    .topbar {
+      min-height: 48px;
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      display: grid;
+      place-items: center;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn, .ctrl-select {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover, .ctrl-select:hover {
+      background-color: var(--bg-pill-hover);
+    }
+
+    .ctrl-btn.active {
+      background-color: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    .ctrl-btn.repeat-on {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+      background-color: rgba(34, 197, 94, 0.1);
+    }
+
+    .ctrl-select {
+      padding-right: 8px;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       4. MAIN WORKBENCH SHELL (LEFT SIDEBAR + RIGHT STAGE)
+       ========================================================================== */
+    .workbench {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      min-height: calc(100vh - 48px);
+    }
+
+    /* Left Settings Sidebar */
+    .sidebar {
+      background-color: var(--bg-panel);
+      border-right: 1px solid var(--border-subtle);
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sidebar-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding-bottom: 4px;
+    }
+
+    .field-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .msg-textarea {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      padding: 9px 10px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .msg-textarea:focus, .text-input:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mini-btn {
+      height: 30px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      background-color: var(--bg-pill-hover);
+    }
+
+    .conn-toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .conn-card-btn {
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-input);
+      color: var(--text-secondary);
+      padding: 9px 8px;
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.25;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .conn-card-btn.selected {
+      background-color: var(--bg-pill-active);
+      color: var(--text-inverse);
+      border-color: var(--bg-pill-active);
+      font-weight: 600;
+    }
+
+    .conn-help {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .text-input {
+      width: 100%;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      padding: 0 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .port-row-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .info-callout {
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-input);
+      padding: 10px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .info-callout-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .start-sim-btn {
+      margin-top: auto;
+      width: 100%;
+      height: 38px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--bg-pill-active);
+      background-color: var(--bg-pill-active);
+      color: var(--text-inverse);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: opacity 0.14s ease;
+    }
+
+    .start-sim-btn:hover {
+      opacity: 0.92;
+    }
+
+    /* ==========================================================================
+       5. SIMULATION STAGE (TRACKS + INSPECTOR)
+       ========================================================================== */
+    .stage {
+      padding: 14px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .stage-hint-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .viewing-badge {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      padding: 3px 9px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Track Rows (SENDING 7->1 and RECEIVING 1->7) */
+    .tracks-panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .track-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .handshake-chip {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .handshake-chip.active-phase {
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+      background-color: rgba(245, 158, 11, 0.12);
+    }
+
+    .handshake-chip.completed-phase {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+      background-color: rgba(34, 197, 94, 0.08);
+    }
+
+    .step-arrow-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .step-arrow-btn:hover {
+      background-color: var(--bg-pill-hover);
+    }
+
+    .dir-tag {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid transparent;
+    }
+
+    .dir-tag.sending {
+      background-color: rgba(59, 130, 246, 0.14);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: #60a5fa;
+    }
+
+    .dir-tag.receiving {
+      background-color: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #4ade80;
+    }
+
+    html[data-theme="light"] .dir-tag.sending {
+      color: #1d4ed8;
+    }
+
+    html[data-theme="light"] .dir-tag.receiving {
+      color: #15803d;
+    }
+
+    .pills-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+
+    .layer-pill {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .layer-pill:hover {
+      background-color: var(--bg-pill-hover);
+      color: var(--text-primary);
+    }
+
+    .layer-pill.active {
+      background-color: var(--bg-pill-active);
+      color: var(--text-inverse);
+      border-color: var(--bg-pill-active);
+      font-weight: 600;
+    }
+
+    .layer-pill .num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0.85;
+    }
+
+    .sub-caption {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding-left: 2px;
+    }
+
+    /* ==========================================================================
+       6. LAYER INSPECTOR CARD
+       ========================================================================== */
+    .inspector-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .inspector-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .layer-num-box {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .inspector-title {
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .inspector-subtitle {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .section-box {
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-input);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .section-heading {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-body-text {
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 1.55;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .meta-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      color: var(--text-primary);
+    }
+
+    .happened-summary {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    .kv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .kv-table th {
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .kv-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+    }
+
+    .kv-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .kv-field {
+      color: var(--text-secondary);
+      width: 34%;
+      font-weight: 500;
+    }
+
+    .kv-value {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .handshake-banner {
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      background-color: rgba(245, 158, 11, 0.08);
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--text-primary);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .handshake-banner.visible {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       7. MENU DRAWER / MODAL
+       ========================================================================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.55);
+      z-index: 40;
+      display: none;
+      justify-content: flex-end;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer-panel {
+      width: 340px;
+      max-width: 100vw;
+      height: 100%;
+      background-color: var(--bg-panel);
+      border-left: 1px solid var(--border-strong);
+      padding: 18px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+    }
+
+    .drawer-head h2 {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .preset-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-input);
+      cursor: pointer;
+      margin-bottom: 6px;
+    }
+
+    .preset-item:hover {
+      border-color: var(--border-strong);
+      background-color: var(--bg-pill);
+    }
+
+    .preset-item strong {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    .preset-item span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .summary-stack-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 11.5px;
+    }
+
+    .summary-stack-row:last-child {
+      border-bottom: none;
+    }
+
+    /* ==========================================================================
+       8. RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 900px) {
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .start-sim-btn {
+        margin-top: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Utility Bar -->
+  <header class="topbar">
+    <div class="brand-group">
+      <span class="brand-icon" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="2" y="2" width="12" height="3" rx="0.8" />
+          <rect x="2" y="6.5" width="12" height="3" rx="0.8" />
+          <rect x="2" y="11" width="12" height="3" rx="0.8" />
+        </svg>
+      </span>
+      <span>OSI Model Simulator</span>
+    </div>
+
+    <div class="topbar-controls">
+      <select id="linkSelect" class="ctrl-select" aria-label="Link layer protocol">
+        <option value="ethernet" selected>Ethernet</option>
+        <option value="wifi">Wi-Fi (802.11)</option>
+        <option value="ppp">PPP / Fiber</option>
+      </select>
+
+      <select id="appProtoSelect" class="ctrl-select" aria-label="Application protocol">
+        <option value="HTTPS" selected>HTTPS</option>
+        <option value="HTTP">HTTP</option>
+        <option value="DNS">DNS</option>
+        <option value="SMTP">SMTP</option>
+        <option value="SSH">SSH</option>
+        <option value="FTP">FTP</option>
+      </select>
+
+      <button type="button" id="autoBtn" class="ctrl-btn" title="Step automatically through layers (Space)">
+        <span>Auto</span>
+      </button>
+
+      <button type="button" id="repeatBtn" class="ctrl-btn" title="Loop automatically when reaching the end">
+        <span>&#8635;</span>
+        <span>Repeat</span>
+      </button>
+
+      <select id="speedSelect" class="ctrl-select" aria-label="Simulation speed">
+        <option value="2200">Slow</option>
+        <option value="1200" selected>Normal</option>
+        <option value="550">Fast</option>
+      </select>
+
+      <button type="button" id="resetBtn" class="ctrl-btn" title="Reset to Layer 7 Sending">
+        <span>&#8634;</span>
+        <span>Reset</span>
+      </button>
+
+      <button type="button" id="themeToggleBtn" class="ctrl-btn" title="Switch between Dark and Light theme">
+        <span id="themeIcon">&#9789;</span>
+        <span id="themeLabel">Dark</span>
+      </button>
+
+      <button type="button" id="menuBtn" class="ctrl-btn" title="Open presets and packet breakdown">
+        <span>&#9776;</span>
+        <span>Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="workbench">
+    <!-- Left Settings Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-title">Simulation settings</div>
+
+      <div class="field-block">
+        <label for="messageInput" class="field-label">
+          <span>&#9993;</span>
+          <span>Message</span>
+        </label>
+        <textarea id="messageInput" class="msg-textarea" spellcheck="false">hello world</textarea>
+        <div class="btn-row-2">
+          <button type="button" id="exampleBtn" class="mini-btn">Example</button>
+          <button type="button" id="clearBtn" class="mini-btn">Clear</button>
+        </div>
+      </div>
+
+      <div class="field-block">
+        <span class="field-label">Connection type</span>
+        <div class="conn-toggle-grid">
+          <button type="button" id="connDirectBtn" class="conn-card-btn">
+            <span>&#9889;</span>
+            <span>Direct / Realtime</span>
+          </button>
+          <button type="button" id="connHandshakeBtn" class="conn-card-btn selected">
+            <span>&#8644;</span>
+            <span>3-way handshake</span>
+          </button>
+        </div>
+        <div class="conn-help">
+          Direct: send immediately (e.g. WebSocket). Handshake: simulate TCP SYN / SYN-ACK / ACK first.
+        </div>
+      </div>
+
+      <div class="field-block">
+        <label for="srcIpInput" class="field-label">Source IP</label>
+        <input type="text" id="srcIpInput" class="text-input" value="192.168.1.10" spellcheck="false" />
+      </div>
+
+      <div class="field-block">
+        <label for="dstIpInput" class="field-label">Destination IP</label>
+        <input type="text" id="dstIpInput" class="text-input" value="93.184.216.34" spellcheck="false" />
+      </div>
+
+      <div class="field-block">
+        <div class="port-row-grid">
+          <div>
+            <label for="srcPortInput" class="field-label">Source Port</label>
+            <input type="number" id="srcPortInput" class="text-input" value="51420" min="1" max="65535" />
+          </div>
+          <div>
+            <label for="dstPortInput" class="field-label">Dest Port</label>
+            <input type="number" id="dstPortInput" class="text-input" value="443" min="1" max="65535" />
+          </div>
+        </div>
+      </div>
+
+      <div class="info-callout">
+        Edit message, IPs, ports, or protocol anytime—even mid-run—to recalculate headers and byte counts live.
+      </div>
+
+      <div class="info-callout">
+        <div class="info-callout-title">&#128451; Layers &amp; Keys</div>
+        7 Application &rarr; 1 Physical &rarr; 1..7 Receiving. Keys: <span class="mono">Space</span> auto, <span class="mono">&larr;/&rarr;</span> step.
+      </div>
+
+      <button type="button" id="startSimBtn" class="start-sim-btn">
+        <span>&#9654;</span>
+        <span>Start simulation</span>
+      </button>
+    </aside>
+
+    <!-- Right Simulation Stage -->
+    <main class="stage">
+      <div class="stage-hint-bar">
+        <span>Click a layer to view its data. Enable Auto in the header to step automatically.</span>
+        <span class="viewing-badge" id="viewingBadge">Viewing: Layer 1 — Physical</span>
+      </div>
+
+      <!-- Sending & Receiving Layer Tracks -->
+      <section class="tracks-panel" aria-label="OSI Layer Tracks">
+        <div class="track-row">
+          <button type="button" id="handshakeChip" class="handshake-chip" title="Cycle or inspect TCP 3-way handshake">
+            <span>&#8644;</span>
+            <span id="handshakeLabel">Handshake</span>
+          </button>
+          <button type="button" id="prevStepBtn" class="step-arrow-btn" title="Previous step">&lsaquo;</button>
+          <button type="button" id="nextStepBtn" class="step-arrow-btn" title="Next step">&rsaquo;</button>
+          <span class="dir-tag sending">&uarr; SENDING</span>
+          <div class="pills-group" id="sendingPills"></div>
+        </div>
+
+        <div class="track-row">
+          <span class="dir-tag receiving">&darr; RECEIVING</span>
+          <div class="pills-group" id="receivingPills"></div>
+        </div>
+      </section>
+
+      <div class="sub-caption">Click any layer to view its input, what happened, and output.</div>
+
+      <div class="handshake-banner" id="handshakeBanner">
+        <span id="handshakeBannerText">TCP 3-Way Handshake active</span>
+        <button type="button" id="advanceHandshakeBtn" class="ctrl-btn">Next Handshake Packet &rsaquo;</button>
+      </div>
+
+      <!-- Layer Inspector Card -->
+      <section class="inspector-card" id="layerInspector" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <!-- Menu Drawer for Quick Presets & Packet Stack Summary -->
+  <div class="drawer-backdrop" id="menuDrawer">
+    <aside class="drawer-panel" role="dialog" aria-label="Simulator Menu">
+      <div class="drawer-head">
+        <h2>Simulator Menu</h2>
+        <button type="button" id="closeMenuBtn" class="ctrl-btn">&times; Close</button>
+      </div>
+
+      <div>
+        <div class="section-heading">Sample Scenarios</div>
+        <button type="button" class="preset-item" data-preset="https_hello">
+          <strong>HTTPS Web Request ("hello world")</strong>
+          <span>TCP 3-way handshake &bull; Port 443 &bull; Ethernet</span>
+        </button>
+        <button type="button" class="preset-item" data-preset="dns_query">
+          <strong>DNS Lookup ("example.com")</strong>
+          <span>Direct UDP/TCP 53 &bull; Wi-Fi (802.11)</span>
+        </button>
+        <button type="button" class="preset-item" data-preset="smtp_mail">
+          <strong>SMTP Mail Delivery ("EHLO mail.local")</strong>
+          <span>TCP 3-way handshake &bull; Port 587 &bull; Ethernet</span>
+        </button>
+        <button type="button" class="preset-item" data-preset="ssh_shell">
+          <strong>SSH Terminal Session ("ls -la")</strong>
+          <span>TCP 3-way handshake &bull; Port 22 &bull; PPP / Fiber</span>
+        </button>
+      </div>
+
+      <div>
+        <div class="section-heading">Encapsulation Size Stack</div>
+        <div class="section-box" id="stackBreakdownList" style="padding: 4px 8px;"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const LAYER_META = {
+        7: {
+          name: "Application",
+          pdu: "Data / Message",
+          about: "The Application layer provides network services directly to end-user applications and processes. It defines message formats, commands, and protocol semantics—such as requesting a web page, resolving a domain name, or sending mail—without managing underlying sockets or physical transmission.",
+          protocols: ["HTTP", "HTTPS", "DNS", "SMTP", "IMAP", "SSH", "FTP", "SNMP"],
+          hardware: ["Workstations", "Web & Application Servers", "Mail & DNS Appliances", "Mobile & IoT Endpoints"]
+        },
+        6: {
+          name: "Presentation",
+          pdu: "Formatted / Encrypted Data",
+          about: "The Presentation layer handles data representation, character encoding, serialization, compression, and encryption/decryption so that systems with different internal formats can exchange structured data reliably.",
+          protocols: ["TLS / SSL", "ASN.1", "XDR", "JSON / Protobuf", "MIME", "JPEG / GZIP"],
+          hardware: ["TLS Termination Gateways", "Application Load Balancers", "WAF / Encryption Offload Cards"]
+        },
+        5: {
+          name: "Session",
+          pdu: "Session Data",
+          about: "The Session layer establishes, coordinates, synchronizes, and terminates logical dialogs between communicating applications, tracking session state, checkpoints, and authentication context.",
+          protocols: ["NetBIOS", "RPC", "SIP", "TLS Session Tickets", "SOCKS", "PPTP"],
+          hardware: ["Session Border Controllers", "Stateful Firewalls", "Application Gateways"]
+        },
+        4: {
+          name: "Transport",
+          pdu: "Segment / Datagram",
+          about: "The Transport layer delivers data end-to-end between specific application ports. TCP provides reliable, ordered delivery with flow control and congestion avoidance, while UDP provides low-overhead connectionless datagrams.",
+          protocols: ["TCP (RFC 9293)", "UDP (RFC 768)", "QUIC", "SCTP"],
+          hardware: ["Layer 4 Load Balancers", "Stateful Firewalls", "NAT / PAT Gateways"]
+        },
+        3: {
+          name: "Network",
+          pdu: "Packet",
+          about: "The Network layer provides logical addressing (IPv4/IPv6) and packet routing across interconnected networks, using TTL/Hop Limit to prevent loops and ICMP/ARP/NDP for diagnostics and address resolution.",
+          protocols: ["IPv4", "IPv6", "ICMP / ICMPv6", "ARP / NDP", "OSPF", "BGP"],
+          hardware: ["Routers", "Layer 3 Switches", "VPN Concentrators", "Edge Gateways"]
+        },
+        2: {
+          name: "Data Link",
+          pdu: "Frame",
+          about: "The Data Link layer frames Network packets for traversal across a single local link, adding hardware (MAC) or link addresses, optional VLAN tags, and error-detection trailers (FCS) while governing media access.",
+          protocols: ["IEEE 802.3 Ethernet", "IEEE 802.11 Wi-Fi", "802.1Q VLAN", "PPP", "HDLC"],
+          hardware: ["Layer 2 Switches", "Wireless Access Points", "Network Interface Cards (NICs)", "Bridges"]
+        },
+        1: {
+          name: "Physical",
+          pdu: "Bits",
+          about: "The Physical layer is lowest layer and is responsible for transmitting raw bits over a physical medium. It defines the electrical, optical, or radio signal characteristics—voltages, frequencies, pin layouts, and cable types. There is no addressing or error handling here; it simply converts the binary stream of 0s and 1s from the Data Link frame into signals and transmits them. On the receiving end, it converts signals back to bits and passes the frame up to Layer 2.",
+          protocols: ["IEEE 802.3 (Ethernet)", "IEEE 802.11 (Wi-Fi)", "USB", "Bluetooth", "DSL", "SONET/SDH", "RS-232"],
+          hardware: ["Ethernet Cables (Cat5e/Cat6)", "Fiber Optic Cables", "Hubs", "Repeaters", "Modems", "Network Interface Cards (NIC)"]
+        }
+      };
+
+      const APP_CONFIG = {
+        HTTPS: { port: 443, proto: "TCP", headerBytes: 24, sampleMsg: "hello world" },
+        HTTP:  { port: 80,  proto: "TCP", headerBytes: 18, sampleMsg: "GET /index.html HTTP/1.1" },
+        DNS:   { port: 53,  proto: "UDP", headerBytes: 12, sampleMsg: "QUERY A example.com" },
+        SMTP:  { port: 587, proto: "TCP", headerBytes: 20, sampleMsg: "EHLO mail.example.org" },
+        SSH:   { port: 22,  proto: "TCP", headerBytes: 22, sampleMsg: "SSH-2.0-Client exec" },
+        FTP:   { port: 21,  proto: "TCP", headerBytes: 16, sampleMsg: "USER operator" }
+      };
+
+      const LINK_CONFIG = {
+        ethernet: {
+          label: "Ethernet",
+          medium: "Electrical / Optical / Radio",
+          headerBytes: 14,
+          fcsBytes: 4,
+          srcMac: "02:42:AC:11:00:02",
+          dstMac: "00:1A:2B:3C:4D:5E",
+          etherType: "0x0800 (IPv4)"
+        },
+        wifi: {
+          label: "Wi-Fi (802.11)",
+          medium: "Radio (2.4 / 5 / 6 GHz RF)",
+          headerBytes: 24,
+          fcsBytes: 4,
+          srcMac: "A4:83:E7:21:09:11",
+          dstMac: "DC:39:6F:88:40:01",
+          etherType: "0x0800 (IPv4 / LLC)"
+        },
+        ppp: {
+          label: "PPP / Fiber",
+          medium: "Optical / Serial Bitstream",
+          headerBytes: 6,
+          fcsBytes: 2,
+          srcMac: "PPP-Local-0",
+          dstMac: "PPP-Peer-0",
+          etherType: "0x0021 (IPv4)"
+        }
+      };
+
+      const HANDSHAKE_PHASES = [
+        {
+          id: "syn",
+          badge: "1/3 SYN",
+          title: "TCP Handshake Step 1: SYN (Client -> Server)",
+          summary: "Client initiates a TCP connection by sending a segment with the SYN flag set and initial sequence number ISN=1000.",
+          srcRole: "Client",
+          dstRole: "Server",
+          flags: "SYN (Seq=1000, Ack=0, Win=64240)"
+        },
+        {
+          id: "synack",
+          badge: "2/3 SYN-ACK",
+          title: "TCP Handshake Step 2: SYN-ACK (Server -> Client)",
+          summary: "Server acknowledges ISN=1000 (Ack=1001) and sends its own initial sequence number ISN=5000 with SYN+ACK set.",
+          srcRole: "Server",
+          dstRole: "Client",
+          flags: "SYN, ACK (Seq=5000, Ack=1001, Win=65535)"
+        },
+        {
+          id: "ack",
+          badge: "3/3 ACK",
+          title: "TCP Handshake Step 3: ACK (Client -> Server)",
+          summary: "Client acknowledges Server's sequence number (Ack=5001). Connection state becomes ESTABLISHED and application data can flow.",
+          srcRole: "Client",
+          dstRole: "Server",
+          flags: "ACK (Seq=1001, Ack=5001, Win=64240)"
+        }
+      ];
+
+      // Build ordered sequence of steps: Sending 7->1, then Receiving 1->7
+      const STEPS = [
+        { dir: "sending", layer: 7 },
+        { dir: "sending", layer: 6 },
+        { dir: "sending", layer: 5 },
+        { dir: "sending", layer: 4 },
+        { dir: "sending", layer: 3 },
+        { dir: "sending", layer: 2 },
+        { dir: "sending", layer: 1 },
+        { dir: "receiving", layer: 1 },
+        { dir: "receiving", layer: 2 },
+        { dir: "receiving", layer: 3 },
+        { dir: "receiving", layer: 4 },
+        { dir: "receiving", layer: 5 },
+        { dir: "receiving", layer: 6 },
+        { dir: "receiving", layer: 7 }
+      ];
+
+      const state = {
+        message: "hello world",
+        srcIp: "192.168.1.10",
+        dstIp: "93.184.216.34",
+        srcPort: 51420,
+        dstPort: 443,
+        appProto: "HTTPS",
+        linkType: "ethernet",
+        connectionType: "handshake", // "direct" | "handshake"
+        handshakeStepIndex: 0,     // 0..2 when handshake active
+        handshakeComplete: false,
+        stepIndex: 6,                // Default to Layer 1 Sending like screenshot
+        autoPlay: false,
+        repeatPlay: false,
+        speedMs: 1200,
+        timerId: null
+      };
+
+      // DOM References
+      const linkSelect = document.getElementById("linkSelect");
+      const appProtoSelect = document.getElementById("appProtoSelect");
+      const autoBtn = document.getElementById("autoBtn");
+      const repeatBtn = document.getElementById("repeatBtn");
+      const speedSelect = document.getElementById("speedSelect");
+      const resetBtn = document.getElementById("resetBtn");
+      const themeToggleBtn = document.getElementById("themeToggleBtn");
+      const themeIcon = document.getElementById("themeIcon");
+      const themeLabel = document.getElementById("themeLabel");
+      const menuBtn = document.getElementById("menuBtn");
+
+      const messageInput = document.getElementById("messageInput");
+      const exampleBtn = document.getElementById("exampleBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const connDirectBtn = document.getElementById("connDirectBtn");
+      const connHandshakeBtn = document.getElementById("connHandshakeBtn");
+      const srcIpInput = document.getElementById("srcIpInput");
+      const dstIpInput = document.getElementById("dstIpInput");
+      const srcPortInput = document.getElementById("srcPortInput");
+      const dstPortInput = document.getElementById("dstPortInput");
+      const startSimBtn = document.getElementById("startSimBtn");
+
+      const viewingBadge = document.getElementById("viewingBadge");
+      const handshakeChip = document.getElementById("handshakeChip");
+      const handshakeLabel = document.getElementById("handshakeLabel");
+      const prevStepBtn = document.getElementById("prevStepBtn");
+      const nextStepBtn = document.getElementById("nextStepBtn");
+      const sendingPills = document.getElementById("sendingPills");
+      const receivingPills = document.getElementById("receivingPills");
+      const handshakeBanner = document.getElementById("handshakeBanner");
+      const handshakeBannerText = document.getElementById("handshakeBannerText");
+      const advanceHandshakeBtn = document.getElementById("advanceHandshakeBtn");
+      const layerInspector = document.getElementById("layerInspector");
+
+      const menuDrawer = document.getElementById("menuDrawer");
+      const closeMenuBtn = document.getElementById("closeMenuBtn");
+      const stackBreakdownList = document.getElementById("stackBreakdownList");
+
+      function textToBytes(str) {
+        if (typeof TextEncoder !== "undefined") {
+          return new TextEncoder().encode(str);
+        }
+        const arr = [];
+        for (let i = 0; i < str.length; i++) {
+          arr.push(str.charCodeAt(i) & 0xff);
+        }
+        return new Uint8Array(arr);
+      }
+
+      function bytesToBits(bytes, maxBytes) {
+        const count = Math.min(bytes.length, maxBytes);
+        const chunks = [];
+        for (let i = 0; i < count; i++) {
+          chunks.push(bytes[i].toString(2).padStart(8, "0"));
+        }
+        return chunks.join(" ");
+      }
+
+      function bytesToHex(bytes, maxBytes) {
+        const count = Math.min(bytes.length, maxBytes);
+        const hex = [];
+        for (let i = 0; i < count; i++) {
+          hex.push(bytes[i].toString(16).toUpperCase().padStart(2, "0"));
+        }
+        return hex.join(" ");
+      }
+
+      function computeSizes() {
+        const appCfg = APP_CONFIG[state.appProto] || APP_CONFIG.HTTPS;
+        const linkCfg = LINK_CONFIG[state.linkType] || LINK_CONFIG.ethernet;
+        const payloadBytes = Math.max(1, textToBytes(state.message || " ").length);
+
+        const l7Bytes = payloadBytes;
+        const l6Bytes = l7Bytes + (state.appProto === "HTTPS" || state.appProto === "SSH" ? 16 : 4);
+        const l5Bytes = l6Bytes + 4;
+        const l4Header = appCfg.proto === "UDP" ? 8 : 20;
+        const l4Bytes = l5Bytes + l4Header;
+        const l3Header = 20;
+        const l3Bytes = l4Bytes + l3Header;
+        const l2Bytes = l3Bytes + linkCfg.headerBytes + linkCfg.fcsBytes;
+        const l1Bytes = l2Bytes;
+
+        return {
+          payloadBytes,
+          l7Bytes,
+          l6Bytes,
+          l5Bytes,
+          l4Header,
+          l4Bytes,
+          l3Header,
+          l3Bytes,
+          l2Bytes,
+          l1Bytes
+        };
+      }
+
+      function getCurrentStep() {
+        return STEPS[state.stepIndex] || STEPS[6];
+      }
+
+      function getLayerData(dir, layerNum) {
+        const meta = LAYER_META[layerNum];
+        const appCfg = APP_CONFIG[state.appProto] || APP_CONFIG.HTTPS;
+        const linkCfg = LINK_CONFIG[state.linkType] || LINK_CONFIG.ethernet;
+        const sz = computeSizes();
+        const rawBytes = textToBytes(state.message.length ? state.message : " ");
+        const isSending = dir === "sending";
+        const modeText = isSending ? "Encapsulation (sending)" : "Decapsulation (receiving)";
+        const srcIp = state.srcIp.trim() || "192.168.1.10";
+        const dstIp = state.dstIp.trim() || "93.184.216.34";
+        const srcPort = Math.min(65535, Math.max(1, Number(state.srcPort) || 51420));
+        const dstPort = Math.min(65535, Math.max(1, Number(state.dstPort) || appCfg.port));
+
+        let outBytes = sz.l1Bytes;
+        let summary = "";
+        let rows = [];
+
+        if (layerNum === 7) {
+          outBytes = sz.l7Bytes;
+          summary = isSending
+            ? `Application (${state.appProto}) generated ${sz.payloadBytes} bytes of message data from user input.`
+            : `Application (${state.appProto}) received ${sz.payloadBytes} bytes of reconstructed payload for display/processing.`;
+          rows = [
+            { field: "Application Protocol", value: `${state.appProto} (${appCfg.proto}/${dstPort})` },
+            { field: "Direction", value: isSending ? "Outbound payload creation" : "Inbound payload delivery" },
+            { field: "Message Text", value: state.message.length ? state.message : "(empty — 1 byte space)" },
+            { field: "Payload Size", value: `${sz.payloadBytes} bytes (${sz.payloadBytes * 8} bits)` }
+          ];
+        } else if (layerNum === 6) {
+          outBytes = sz.l6Bytes;
+          const encDesc = state.appProto === "HTTPS" || state.appProto === "SSH"
+            ? "TLS / session record framing + AEAD tag (+16B)"
+            : "UTF-8 & structured message encoding (+4B)";
+          summary = isSending
+            ? `Presentation layer applied ${encDesc}, producing ${sz.l6Bytes} bytes.`
+            : `Presentation layer decoded and verified ${sz.l6Bytes} bytes back into ${sz.l7Bytes} application bytes.`;
+          rows = [
+            { field: "Encoding / Security", value: encDesc },
+            { field: "Input Size", value: `${sz.l7Bytes} bytes` },
+            { field: "Output Size", value: `${sz.l6Bytes} bytes` },
+            { field: "Hex Preview", value: bytesToHex(rawBytes, 12) || "00" }
+          ];
+        } else if (layerNum === 5) {
+          outBytes = sz.l5Bytes;
+          const sessState = state.connectionType === "handshake"
+            ? (state.handshakeComplete ? "ESTABLISHED (3-way handshake complete)" : "Pending 3-way handshake")
+            : "Direct / Realtime stream";
+          summary = isSending
+            ? `Session layer bound logical dialog state (${sessState}) and passed ${sz.l5Bytes} bytes to Layer 4.`
+            : `Session layer matched incoming bytes to active session context (${sessState}).`;
+          rows = [
+            { field: "Session Mode", value: sessState },
+            { field: "Session ID", value: `SID-0x${((rawBytes[0] || 65) * 257).toString(16).toUpperCase()}` },
+            { field: "Output Size", value: `${sz.l5Bytes} bytes` }
+          ];
+        } else if (layerNum === 4) {
+          outBytes = sz.l4Bytes;
+          summary = isSending
+            ? `Transport layer prepended a ${sz.l4Header}-byte ${appCfg.proto} header (ports ${srcPort} -> ${dstPort}), total ${sz.l4Bytes} bytes.`
+            : `Transport layer validated ${appCfg.proto} header checksum/ports (${dstPort} -> ${srcPort}) and passed ${sz.l5Bytes} bytes up to Layer 5.`;
+          rows = [
+            { field: "Transport Protocol", value: appCfg.proto },
+            { field: "Source / Dest Port", value: isSending ? `${srcPort} -> ${dstPort}` : `${dstPort} -> ${srcPort}` },
+            { field: "Header Overhead", value: `${sz.l4Header} bytes` },
+            { field: "Segment / Datagram Size", value: `${sz.l4Bytes} bytes` }
+          ];
+        } else if (layerNum === 3) {
+          outBytes = sz.l3Bytes;
+          summary = isSending
+            ? `Network layer routed packet from ${srcIp} to ${dstIp} with a ${sz.l3Header}-byte IPv4 header (TTL=64), total ${sz.l3Bytes} bytes.`
+            : `Network layer verified destination IP ${dstIp} and TTL on packet from ${srcIp}, passing ${sz.l4Bytes} bytes to Layer 4.`;
+          rows = [
+            { field: "Source IP", value: isSending ? srcIp : dstIp },
+            { field: "Destination IP", value: isSending ? dstIp : srcIp },
+            { field: "IPv4 Header / TTL", value: `${sz.l3Header} bytes • TTL 64 • Proto ${appCfg.proto === "UDP" ? "17" : "6"}` },
+            { field: "Packet Size", value: `${sz.l3Bytes} bytes` }
+          ];
+        } else if (layerNum === 2) {
+          outBytes = sz.l2Bytes;
+          summary = isSending
+            ? `Data Link layer framed the IP packet using ${linkCfg.label} (${linkCfg.headerBytes}B header + ${linkCfg.fcsBytes}B FCS), total frame ${sz.l2Bytes} bytes.`
+            : `Data Link layer checked ${linkCfg.label} frame integrity and stripped ${linkCfg.headerBytes}B header + ${linkCfg.fcsBytes}B FCS, yielding ${sz.l3Bytes} IP bytes.`;
+          rows = [
+            { field: "Link Framing", value: `${linkCfg.label} (${linkCfg.etherType})` },
+            { field: "Source / Dest Addr", value: isSending ? `${linkCfg.srcMac} -> ${linkCfg.dstMac}` : `${linkCfg.dstMac} -> ${linkCfg.srcMac}` },
+            { field: "L2 Header + FCS", value: `${linkCfg.headerBytes}B + ${linkCfg.fcsBytes}B` },
+            { field: "Total Frame Size", value: `${sz.l2Bytes} bytes` }
+          ];
+        } else if (layerNum === 1) {
+          outBytes = sz.l1Bytes;
+          summary = isSending
+            ? `Frame was converted to a stream of bits (${linkCfg.medium.toLowerCase()}) and sent on the physical medium. No header added; the entire frame is transmitted as raw bits.`
+            : `Physical layer sampled ${linkCfg.medium.toLowerCase()} signals back into ${sz.l1Bytes * 8} bits (${sz.l1Bytes} bytes) and passed the frame up to Layer 2.`;
+          rows = [
+            { field: "Medium", value: linkCfg.medium },
+            { field: "First 8 bytes (bits)", value: bytesToBits(rawBytes, 8) || "01101000 01100101 01101100 01101100 01101111" },
+            { field: "Total frame size", value: `${sz.l1Bytes} bytes = ${sz.l1Bytes * 8} bits` }
+          ];
+        }
+
+        return {
+          dir,
+          layerNum,
+          meta,
+          pdu: meta.pdu,
+          outBytes,
+          modeText,
+          summary,
+          rows
+        };
+      }
+
+      function renderTracks() {
+        const cur = getCurrentStep();
+        sendingPills.innerHTML = "";
+        receivingPills.innerHTML = "";
+
+        // Sending order: 7 -> 1
+        for (let l = 7; l >= 1; l--) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "layer-pill" + (cur.dir === "sending" && cur.layer === l ? " active" : "");
+          btn.innerHTML = `<span class="num">${l}</span><span>${LAYER_META[l].name}</span>`;
+          btn.addEventListener("click", () => {
+            stopAutoPlay();
+            state.stepIndex = STEPS.findIndex(s => s.dir === "sending" && s.layer === l);
+            renderAll();
+          });
+          sendingPills.appendChild(btn);
+        }
+
+        // Receiving order: 1 -> 7
+        for (let l = 1; l <= 7; l++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "layer-pill" + (cur.dir === "receiving" && cur.layer === l ? " active" : "");
+          btn.innerHTML = `<span class="num">${l}</span><span>${LAYER_META[l].name}</span>`;
+          btn.addEventListener("click", () => {
+            stopAutoPlay();
+            state.stepIndex = STEPS.findIndex(s => s.dir === "receiving" && s.layer === l);
+            renderAll();
+          });
+          receivingPills.appendChild(btn);
+        }
+
+        // Handshake chip state
+        handshakeChip.classList.remove("active-phase", "completed-phase");
+        if (state.connectionType === "handshake") {
+          if (state.handshakeComplete) {
+            handshakeChip.classList.add("completed-phase");
+            handshakeLabel.textContent = "Handshake (ACK)";
+          } else {
+            handshakeChip.classList.add("active-phase");
+            handshakeLabel.textContent = "Handshake " + HANDSHAKE_PHASES[state.handshakeStepIndex].badge;
+          }
+        } else {
+          handshakeLabel.textContent = "Handshake";
+        }
+      }
+
+      function renderInspector() {
+        const cur = getCurrentStep();
+        const data = getLayerData(cur.dir, cur.layer);
+        const dirWord = cur.dir === "sending" ? "Sending" : "Receiving";
+
+        viewingBadge.textContent = `Viewing: Layer ${cur.layer} — ${data.meta.name} (${dirWord})`;
+
+        // Optional TCP 3-way handshake banner
+        if (state.connectionType === "handshake" && !state.handshakeComplete) {
+          const hs = HANDSHAKE_PHASES[state.handshakeStepIndex];
+          handshakeBanner.classList.add("visible");
+          handshakeBannerText.innerHTML = `<strong>${hs.title}:</strong> ${hs.flags} &mdash; ${hs.summary}`;
+        } else {
+          handshakeBanner.classList.remove("visible");
+        }
+
+        const protoChipsHtml = data.meta.protocols
+          .map(p => `<span class="meta-chip">${p}</span>`)
+          .join("");
+
+        const hwChipsHtml = data.meta.hardware
+          .map(h => `<span class="meta-chip">${h}</span>`)
+          .join("");
+
+        const rowsHtml = data.rows
+          .map(r => `<tr><td class="kv-field">${r.field}</td><td class="kv-value">${r.value}</td></tr>`)
+          .join("");
+
+        const actionVerb = cur.dir === "sending" ? "ENCAPSULATION" : "DECAPSULATION";
+
+        layerInspector.innerHTML = `
+          <div class="inspector-header">
+            <div class="layer-num-box">${data.layerNum}</div>
+            <div>
+              <div class="inspector-title">Layer ${data.layerNum} — ${data.meta.name}</div>
+              <div class="inspector-subtitle">PDU: ${data.pdu} &bull; Output size: ${data.outBytes} bytes &bull; ${data.modeText}</div>
+            </div>
+          </div>
+
+          <div class="section-box">
+            <div class="section-heading">&#9432; ABOUT THIS LAYER</div>
+            <p class="section-body-text">${data.meta.about}</p>
+          </div>
+
+          <div class="section-box">
+            <div class="section-heading">PROTOCOLS</div>
+            <div class="chip-list">${protoChipsHtml}</div>
+          </div>
+
+          <div class="section-box">
+            <div class="section-heading">HARDWARE / DEVICES</div>
+            <div class="chip-list">${hwChipsHtml}</div>
+          </div>
+
+          <div class="section-box">
+            <div class="section-heading">WHAT HAPPENED (${actionVerb})</div>
+            <p class="happened-summary">${data.summary}</p>
+            <table class="kv-table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Value</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderDrawerSummary() {
+        const sz = computeSizes();
+        const items = [
+          { layer: "L7 Application", size: `${sz.l7Bytes} B` },
+          { layer: "L6 Presentation", size: `${sz.l6Bytes} B` },
+          { layer: "L5 Session", size: `${sz.l5Bytes} B` },
+          { layer: "L4 Transport", size: `${sz.l4Bytes} B` },
+          { layer: "L3 Network", size: `${sz.l3Bytes} B` },
+          { layer: "L2 Data Link", size: `${sz.l2Bytes} B` },
+          { layer: "L1 Physical", size: `${sz.l1Bytes} B (${sz.l1Bytes * 8} b)` }
+        ];
+
+        stackBreakdownList.innerHTML = items
+          .map(it => `
+            <div class="summary-stack-row">
+              <span>${it.layer}</span>
+              <span class="mono">${it.size}</span>
+            </div>
+          `)
+          .join("");
+      }
+
+      function renderAll() {
+        renderTracks();
+        renderInspector();
+        renderDrawerSummary();
+      }
+
+      function stopAutoPlay() {
+        state.autoPlay = false;
+        autoBtn.classList.remove("active");
+        if (state.timerId !== null) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+      }
+
+      function advanceSimulationStep() {
+        // If 3-way handshake is active and not yet completed, step through SYN -> SYN-ACK -> ACK
+        if (state.connectionType === "handshake" && !state.handshakeComplete) {
+          if (state.handshakeStepIndex < HANDSHAKE_PHASES.length - 1) {
+            state.handshakeStepIndex++;
+          } else {
+            state.handshakeComplete = true;
+          }
+          renderAll();
+          return;
+        }
+
+        if (state.stepIndex < STEPS.length - 1) {
+          state.stepIndex++;
+          renderAll();
+        } else if (state.repeatPlay) {
+          state.stepIndex = 0;
+          if (state.connectionType === "handshake") {
+            state.handshakeStepIndex = 0;
+            state.handshakeComplete = false;
+          }
+          renderAll();
+        } else {
+          stopAutoPlay();
+        }
+      }
+
+      function startAutoPlay() {
+        stopAutoPlay();
+        state.autoPlay = true;
+        autoBtn.classList.add("active");
+        state.timerId = setInterval(advanceSimulationStep, state.speedMs);
+      }
+
+      // Event Listeners
+      messageInput.addEventListener("input", () => {
+        state.message = messageInput.value;
+        renderAll();
+      });
+
+      srcIpInput.addEventListener("input", () => {
+        state.srcIp = srcIpInput.value;
+        renderAll();
+      });
+
+      dstIpInput.addEventListener("input", () => {
+        state.dstIp = dstIpInput.value;
+        renderAll();
+      });
+
+      srcPortInput.addEventListener("input", () => {
+        state.srcPort = Number(srcPortInput.value) || 51420;
+        renderAll();
+      });
+
+      dstPortInput.addEventListener("input", () => {
+        state.dstPort = Number(dstPortInput.value) || 443;
+        renderAll();
+      });
+
+      exampleBtn.addEventListener("click", () => {
+        const cfg = APP_CONFIG[state.appProto] || APP_CONFIG.HTTPS;
+        state.message = cfg.sampleMsg;
+        messageInput.value = state.message;
+        renderAll();
+      });
+
+      clearBtn.addEventListener("click", () => {
+        state.message = "";
+        messageInput.value = "";
+        renderAll();
+      });
+
+      connDirectBtn.addEventListener("click", () => {
+        state.connectionType = "direct";
+        state.handshakeComplete = false;
+        state.handshakeStepIndex = 0;
+        connDirectBtn.classList.add("selected");
+        connHandshakeBtn.classList.remove("selected");
+        renderAll();
+      });
+
+      connHandshakeBtn.addEventListener("click", () => {
+        state.connectionType = "handshake";
+        state.handshakeComplete = false;
+        state.handshakeStepIndex = 0;
+        connHandshakeBtn.classList.add("selected");
+        connDirectBtn.classList.remove("selected");
+        renderAll();
+      });
+
+      handshakeChip.addEventListener("click", () => {
+        if (state.connectionType !== "handshake") {
+          state.connectionType = "handshake";
+          connHandshakeBtn.classList.add("selected");
+          connDirectBtn.classList.remove("selected");
+        }
+        if (state.handshakeComplete) {
+          state.handshakeComplete = false;
+          state.handshakeStepIndex = 0;
+        } else {
+          state.handshakeStepIndex = (state.handshakeStepIndex + 1) % HANDSHAKE_PHASES.length;
+        }
+        renderAll();
+      });
+
+      advanceHandshakeBtn.addEventListener("click", () => {
+        if (state.handshakeStepIndex < HANDSHAKE_PHASES.length - 1) {
+          state.handshakeStepIndex++;
+        } else {
+          state.handshakeComplete = true;
+        }
+        renderAll();
+      });
+
+      startSimBtn.addEventListener("click", () => {
+        state.stepIndex = 0; // Start at Layer 7 Sending
+        if (state.connectionType === "handshake") {
+          state.handshakeStepIndex = 0;
+          state.handshakeComplete = false;
+        }
+        renderAll();
+        startAutoPlay();
+      });
+
+      prevStepBtn.addEventListener("click", () => {
+        stopAutoPlay();
+        if (state.stepIndex > 0) {
+          state.stepIndex--;
+          renderAll();
+        }
+      });
+
+      nextStepBtn.addEventListener("click", () => {
+        stopAutoPlay();
+        if (state.stepIndex < STEPS.length - 1) {
+          state.stepIndex++;
+          renderAll();
+        }
+      });
+
+      autoBtn.addEventListener("click", () => {
+        if (state.autoPlay) {
+          stopAutoPlay();
+        } else {
+          startAutoPlay();
+        }
+      });
+
+      repeatBtn.addEventListener("click", () => {
+        state.repeatPlay = !state.repeatPlay;
+        repeatBtn.classList.toggle("repeat-on", state.repeatPlay);
+      });
+
+      speedSelect.addEventListener("change", () => {
+        state.speedMs = Number(speedSelect.value) || 1200;
+        if (state.autoPlay) {
+          startAutoPlay();
+        }
+      });
+
+      linkSelect.addEventListener("change", () => {
+        state.linkType = linkSelect.value;
+        renderAll();
+      });
+
+      appProtoSelect.addEventListener("change", () => {
+        state.appProto = appProtoSelect.value;
+        const cfg = APP_CONFIG[state.appProto];
+        if (cfg) {
+          state.dstPort = cfg.port;
+          dstPortInput.value = String(cfg.port);
+        }
+        renderAll();
+      });
+
+      resetBtn.addEventListener("click", () => {
+        stopAutoPlay();
+        state.message = "hello world";
+        messageInput.value = state.message;
+        state.srcIp = "192.168.1.10";
+        srcIpInput.value = state.srcIp;
+        state.dstIp = "93.184.216.34";
+        dstIpInput.value = state.dstIp;
+        state.srcPort = 51420;
+        srcPortInput.value = "51420";
+        state.dstPort = 443;
+        dstPortInput.value = "443";
+        state.appProto = "HTTPS";
+        appProtoSelect.value = "HTTPS";
+        state.linkType = "ethernet";
+        linkSelect.value = "ethernet";
+        state.connectionType = "handshake";
+        connHandshakeBtn.classList.add("selected");
+        connDirectBtn.classList.remove("selected");
+        state.handshakeStepIndex = 0;
+        state.handshakeComplete = false;
+        state.stepIndex = 6; // Layer 1 Sending view
+        renderAll();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select") return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          if (state.autoPlay) {
+            stopAutoPlay();
+          } else {
+            startAutoPlay();
+          }
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          stopAutoPlay();
+          if (state.stepIndex < STEPS.length - 1) {
+            state.stepIndex++;
+            renderAll();
+          }
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          stopAutoPlay();
+          if (state.stepIndex > 0) {
+            state.stepIndex--;
+            renderAll();
+          }
+        }
+      });
+
+      themeToggleBtn.addEventListener("click", () => {
+        const html = document.documentElement;
+        const isDark = html.getAttribute("data-theme") !== "light";
+        if (isDark) {
+          html.setAttribute("data-theme", "light");
+          themeIcon.textContent = "\u2600";
+          themeLabel.textContent = "Light";
+        } else {
+          html.setAttribute("data-theme", "dark");
+          themeIcon.textContent = "\u263D";
+          themeLabel.textContent = "Dark";
+        }
+      });
+
+      menuBtn.addEventListener("click", () => {
+        renderDrawerSummary();
+        menuDrawer.classList.add("open");
+      });
+
+      closeMenuBtn.addEventListener("click", () => {
+        menuDrawer.classList.remove("open");
+      });
+
+      menuDrawer.addEventListener("click", (e) => {
+        if (e.target === menuDrawer) {
+          menuDrawer.classList.remove("open");
+        }
+      });
+
+      document.querySelectorAll("[data-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-preset");
+          stopAutoPlay();
+          if (key === "https_hello") {
+            state.appProto = "HTTPS";
+            state.linkType = "ethernet";
+            state.message = "hello world";
+            state.dstPort = 443;
+            state.connectionType = "handshake";
+          } else if (key === "dns_query") {
+            state.appProto = "DNS";
+            state.linkType = "wifi";
+            state.message = "QUERY A example.com";
+            state.dstPort = 53;
+            state.connectionType = "direct";
+          } else if (key === "smtp_mail") {
+            state.appProto = "SMTP";
+            state.linkType = "ethernet";
+            state.message = "EHLO mail.example.org";
+            state.dstPort = 587;
+            state.connectionType = "handshake";
+          } else if (key === "ssh_shell") {
+            state.appProto = "SSH";
+            state.linkType = "ppp";
+            state.message = "ls -la /var/log";
+            state.dstPort = 22;
+            state.connectionType = "handshake";
+          }
+          appProtoSelect.value = state.appProto;
+          linkSelect.value = state.linkType;
+          messageInput.value = state.message;
+          dstPortInput.value = String(state.dstPort);
+          connHandshakeBtn.classList.toggle("selected", state.connectionType === "handshake");
+          connDirectBtn.classList.toggle("selected", state.connectionType === "direct");
+          state.handshakeStepIndex = 0;
+          state.handshakeComplete = false;
+          state.stepIndex = 0;
+          menuDrawer.classList.remove("open");
+          renderAll();
+        });
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

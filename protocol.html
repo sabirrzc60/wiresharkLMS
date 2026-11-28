@@ -1,0 +1,2298 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5-Layer TCP/IP Protocol Suite: Windows, Linux &amp; Cisco IOS Notes</title>
+  <style>
+    /* ==========================================================================
+       1. HANDBOOK PALETTE & TYPOGRAPHY TOKENS
+       ========================================================================== */
+    :root {
+      --paper-bg: #f6f4ee;
+      --paper-elevated: #fcfbf7;
+      --paper-subtle: #ece9df;
+      --paper-code: #1f2328;
+      --paper-code-header: #2b3036;
+
+      --ink-primary: #18181b;
+      --ink-secondary: #474a50;
+      --ink-muted: #6c7078;
+      --ink-inverse: #f6f4ee;
+
+      --rule-hairline: #d4d0c5;
+      --rule-strong: #9e998c;
+
+      /* Practical engineering accents (muted ink/slate/ochre/forest/rust) */
+      --accent-primary: #1d4ed8;
+      --accent-secondary: #0f766e;
+      --accent-warn: #9a3412;
+
+      /* OS margin indicators */
+      --os-win: #1d4ed8;
+      --os-lin: #b45309;
+      --os-ios: #15803d;
+
+      /* Subtle tint fills for stack diagram rows */
+      --tint-app: #f8e8ee;
+      --tint-trans: #e6f3ec;
+      --tint-net: #e6eff8;
+      --tint-link: #f7f0dc;
+      --tint-phys: #efeae0;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    [data-theme="slate"] {
+      --paper-bg: #16181d;
+      --paper-elevated: #1c1f26;
+      --paper-subtle: #232730;
+      --paper-code: #0f1115;
+      --paper-code-header: #181b22;
+
+      --ink-primary: #e6e4dd;
+      --ink-secondary: #b5b2a8;
+      --ink-muted: #827f76;
+      --ink-inverse: #16181d;
+
+      --rule-hairline: #2f3440;
+      --rule-strong: #4b5262;
+
+      --accent-primary: #60a5fa;
+      --accent-secondary: #2dd4bf;
+      --accent-warn: #fb923c;
+
+      --os-win: #60a5fa;
+      --os-lin: #fbbf24;
+      --os-ios: #4ade80;
+
+      --tint-app: #2a1d24;
+      --tint-trans: #192822;
+      --tint-net: #182330;
+      --tint-link: #292418;
+      --tint-phys: #22211e;
+    }
+
+    /* ==========================================================================
+       2. BASE STYLES
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--paper-bg);
+      color: var(--ink-primary);
+      line-height: 1.58;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, pre {
+      font-family: var(--font-mono);
+    }
+
+    a {
+      color: inherit;
+    }
+
+    /* ==========================================================================
+       3. TOP BAR & TWO-COLUMN HANDBOOK LAYOUT
+       ========================================================================== */
+    .doc-header {
+      border-bottom: 1px solid var(--rule-strong);
+      background-color: var(--paper-elevated);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .doc-header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    .doc-id {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.45rem;
+      border: 1px solid var(--rule-strong);
+      color: var(--ink-secondary);
+      background-color: var(--paper-subtle);
+      white-space: nowrap;
+    }
+
+    .doc-title-short {
+      font-size: 0.9rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .doc-header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .btn-flat {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.35rem 0.65rem;
+      border: 1px solid var(--rule-strong);
+      background-color: var(--paper-bg);
+      color: var(--ink-primary);
+      cursor: pointer;
+    }
+
+    .btn-flat:hover {
+      background-color: var(--paper-subtle);
+    }
+
+    .btn-flat.active {
+      background-color: var(--ink-primary);
+      color: var(--ink-inverse);
+      border-color: var(--ink-primary);
+    }
+
+    .menu-toggle-btn {
+      display: none;
+    }
+
+    .handbook-layout {
+      display: grid;
+      grid-template-columns: 236px minmax(0, 1fr);
+      max-width: 1360px;
+      margin: 0 auto;
+      min-height: calc(100vh - 49px);
+    }
+
+    /* Left Contents Index */
+    .toc-nav {
+      border-right: 1px solid var(--rule-hairline);
+      padding: 1.5rem 1rem;
+      background-color: var(--paper-bg);
+    }
+
+    .toc-sticky {
+      position: sticky;
+      top: 4.1rem;
+    }
+
+    .toc-heading {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-bottom: 0.6rem;
+      padding-left: 0.4rem;
+    }
+
+    .toc-list {
+      list-style: none;
+      margin-bottom: 1.25rem;
+    }
+
+    .toc-list li {
+      margin-bottom: 0.15rem;
+    }
+
+    .toc-link {
+      display: block;
+      padding: 0.35rem 0.45rem;
+      font-size: 0.84rem;
+      text-decoration: none;
+      color: var(--ink-secondary);
+      border-left: 2px solid transparent;
+    }
+
+    .toc-link:hover {
+      color: var(--ink-primary);
+      background-color: var(--paper-subtle);
+    }
+
+    .toc-link.active {
+      color: var(--ink-primary);
+      font-weight: 600;
+      border-left-color: var(--ink-primary);
+      background-color: var(--paper-subtle);
+    }
+
+    .toc-meta-box {
+      border-top: 1px solid var(--rule-hairline);
+      padding-top: 0.85rem;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    .toc-meta-box p {
+      margin-bottom: 0.45rem;
+    }
+
+    /* Main Sheet */
+    .sheet-main {
+      padding: 2rem 2.5rem 4.5rem;
+      min-width: 0;
+    }
+
+    /* Title / Abstract Block */
+    .sheet-title-block {
+      border-bottom: 2px solid var(--ink-primary);
+      padding-bottom: 1.25rem;
+      margin-bottom: 2.25rem;
+    }
+
+    .sheet-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .sheet-title-block h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.55rem, 2.5vw, 2.05rem);
+      font-weight: 700;
+      line-height: 1.22;
+      margin-bottom: 0.65rem;
+    }
+
+    .sheet-abstract {
+      font-size: 0.94rem;
+      color: var(--ink-secondary);
+      max-width: 82ch;
+    }
+
+    .target-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      margin-top: 0.95rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--rule-hairline);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--ink-secondary);
+    }
+
+    .target-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 1px;
+    }
+
+    .swatch-win { background-color: var(--os-win); }
+    .swatch-lin { background-color: var(--os-lin); }
+    .swatch-ios { background-color: var(--os-ios); }
+
+    /* Section Headings */
+    .chapter {
+      margin-bottom: 3rem;
+      scroll-margin-top: 4.2rem;
+    }
+
+    .chapter-head {
+      border-bottom: 1px solid var(--rule-strong);
+      padding-bottom: 0.45rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .chapter-head h2 {
+      font-family: var(--font-serif);
+      font-size: 1.32rem;
+      font-weight: 700;
+    }
+
+    .chapter-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .chapter-lead {
+      font-size: 0.92rem;
+      color: var(--ink-secondary);
+      margin-bottom: 1.25rem;
+      max-width: 86ch;
+    }
+
+    /* ==========================================================================
+       4. SECTION 1: 5-LAYER DIAGRAM & PROTOCOL INSPECTOR
+       ========================================================================== */
+    .stack-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .diagram-sheet {
+      border: 1px solid var(--rule-strong);
+      background-color: var(--paper-elevated);
+      padding: 0.9rem;
+    }
+
+    .diagram-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--ink-muted);
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.7rem;
+      border-bottom: 1px solid var(--rule-hairline);
+    }
+
+    .stack-row {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 0.55rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .stack-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .layer-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .layer-btn {
+      width: 100%;
+      height: 100%;
+      min-height: 44px;
+      padding: 0.4rem 0.35rem;
+      border: 1px solid var(--rule-strong);
+      background-color: var(--paper-subtle);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .layer-btn small {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.63rem;
+      font-weight: 400;
+      color: var(--ink-muted);
+    }
+
+    .layer-btn:hover,
+    .layer-btn.selected {
+      background-color: var(--ink-primary);
+      color: var(--ink-inverse);
+      border-color: var(--ink-primary);
+    }
+
+    .layer-btn.selected small {
+      color: var(--ink-inverse);
+      opacity: 0.85;
+    }
+
+    .osi-btn {
+      padding: 0.26rem 0.35rem;
+      border: 1px dashed var(--rule-strong);
+      background-color: var(--paper-bg);
+      color: var(--ink-secondary);
+      font-size: 0.69rem;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .osi-btn:hover,
+    .osi-btn.selected {
+      border-style: solid;
+      border-color: var(--ink-primary);
+      background-color: var(--ink-primary);
+      color: var(--ink-inverse);
+    }
+
+    .layer-panel {
+      border: 1px solid var(--rule-strong);
+      padding: 0.55rem;
+    }
+
+    .layer-panel.app { background-color: var(--tint-app); }
+    .layer-panel.trans { background-color: var(--tint-trans); }
+    .layer-panel.net { background-color: var(--tint-net); }
+    .layer-panel.link { background-color: var(--tint-link); }
+    .layer-panel.phys { background-color: var(--tint-phys); }
+
+    .layer-panel-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--ink-muted);
+      margin-bottom: 0.45rem;
+    }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0.32rem;
+    }
+
+    .proto-chip {
+      border: 1px solid var(--rule-strong);
+      background-color: var(--paper-elevated);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.45rem 0.15rem;
+      min-height: 62px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .proto-chip span {
+      font-size: 0.6rem;
+      font-weight: 400;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .proto-chip:hover {
+      border-color: var(--ink-primary);
+      background-color: var(--paper-subtle);
+    }
+
+    .proto-chip.selected {
+      background-color: var(--ink-primary);
+      color: var(--ink-inverse);
+      border-color: var(--ink-primary);
+    }
+
+    .proto-chip.selected span {
+      color: var(--ink-inverse);
+      opacity: 0.85;
+    }
+
+    .split-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .split-stack .proto-chip {
+      min-height: 29px;
+      padding: 0.2rem 0.15rem;
+    }
+
+    .trans-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .trans-grid .proto-chip {
+      min-height: 40px;
+      flex-direction: row;
+      gap: 0.45rem;
+    }
+
+    .trans-grid .proto-chip span {
+      margin-top: 0;
+    }
+
+    .net-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .net-row-top {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .net-row-bottom {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.4rem;
+    }
+
+    .proto-chip.net-main {
+      width: 100%;
+      min-height: 42px;
+      font-size: 0.8rem;
+    }
+
+    .proto-chip.net-sub {
+      min-height: 32px;
+      padding: 0.25rem 0.65rem;
+      flex-direction: row;
+      gap: 0.35rem;
+    }
+
+    .proto-chip.net-sub span {
+      margin-top: 0;
+    }
+
+    .two-col-span {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+    }
+
+    .two-col-span .proto-chip {
+      min-height: 40px;
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+    }
+
+    /* Reference Note Card (Right) */
+    .note-sheet {
+      border: 1px solid var(--rule-strong);
+      background-color: var(--paper-elevated);
+      padding: 1.25rem;
+      position: sticky;
+      top: 4.1rem;
+    }
+
+    .note-head {
+      border-bottom: 1px solid var(--rule-hairline);
+      padding-bottom: 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .note-title {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .note-meta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+
+    .note-desc {
+      font-size: 0.89rem;
+      color: var(--ink-secondary);
+      margin-bottom: 1rem;
+    }
+
+    .wire-block {
+      background-color: var(--paper-code);
+      color: #e6edf3;
+      border: 1px solid var(--rule-strong);
+      padding: 0.75rem 0.85rem;
+      margin-bottom: 1rem;
+      overflow-x: auto;
+    }
+
+    .wire-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #9ba3b4;
+      margin-bottom: 0.35rem;
+    }
+
+    .wire-block pre {
+      font-size: 0.73rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .os-notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .os-note-entry {
+      padding-left: 0.75rem;
+      border-left: 3px solid var(--rule-strong);
+    }
+
+    .os-note-entry.win { border-left-color: var(--os-win); }
+    .os-note-entry.lin { border-left-color: var(--os-lin); }
+    .os-note-entry.ios { border-left-color: var(--os-ios); }
+
+    .os-note-entry h4 {
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+
+    .os-note-entry p {
+      font-size: 0.83rem;
+      color: var(--ink-secondary);
+    }
+
+    /* ==========================================================================
+       5. SECTION 2: OS KERNEL & FORWARDING PLANE ARCHITECTURE
+       ========================================================================== */
+    .arch-columns {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+      background-color: var(--paper-elevated);
+    }
+
+    .arch-col {
+      padding: 1.15rem;
+      border-right: 1px solid var(--rule-hairline);
+    }
+
+    .arch-col:last-child {
+      border-right: none;
+    }
+
+    .arch-col-top {
+      border-bottom: 1px solid var(--rule-hairline);
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .arch-col-top h3 {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .arch-col-top span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-top: 0.2rem;
+    }
+
+    .arch-points {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+    }
+
+    .arch-points strong {
+      display: block;
+      color: var(--ink-primary);
+      font-size: 0.8rem;
+      margin-bottom: 0.12rem;
+    }
+
+    /* ==========================================================================
+       6. SECTION 3: BEHAVIORAL DIFFERENCES TABLE
+       ========================================================================== */
+    .filter-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .search-box {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.38rem 0.65rem;
+      border: 1px solid var(--rule-strong);
+      background-color: var(--paper-elevated);
+      color: var(--ink-primary);
+      min-width: 220px;
+    }
+
+    .search-box:focus {
+      outline: 2px solid var(--ink-primary);
+      outline-offset: -1px;
+    }
+
+    .table-scroll {
+      border: 1px solid var(--rule-strong);
+      background-color: var(--paper-elevated);
+      overflow-x: auto;
+    }
+
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      text-align: left;
+    }
+
+    .ref-table th {
+      background-color: var(--paper-subtle);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.65rem 0.8rem;
+      border-bottom: 1px solid var(--rule-strong);
+      border-right: 1px solid var(--rule-hairline);
+      white-space: nowrap;
+    }
+
+    .ref-table th:last-child {
+      border-right: none;
+    }
+
+    .ref-table td {
+      padding: 0.7rem 0.8rem;
+      border-bottom: 1px solid var(--rule-hairline);
+      border-right: 1px solid var(--rule-hairline);
+      vertical-align: top;
+      color: var(--ink-secondary);
+    }
+
+    .ref-table td:last-child {
+      border-right: none;
+    }
+
+    .ref-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .td-param {
+      font-weight: 700;
+      color: var(--ink-primary);
+      min-width: 170px;
+    }
+
+    .td-layer {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-muted);
+      margin-top: 0.2rem;
+    }
+
+    .mono-inline {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      background-color: var(--paper-subtle);
+      color: var(--ink-primary);
+      padding: 0.08rem 0.3rem;
+      border: 1px solid var(--rule-hairline);
+    }
+
+    /* ==========================================================================
+       7. SECTION 4: CLI DIAGNOSTIC TRANSLATOR
+       ========================================================================== */
+    .cli-workbench {
+      border: 1px solid var(--rule-strong);
+      background-color: var(--paper-elevated);
+      padding: 1rem;
+    }
+
+    .task-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      padding-bottom: 0.85rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--rule-hairline);
+    }
+
+    .cli-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    .term-box {
+      border: 1px solid var(--rule-strong);
+      background-color: var(--paper-code);
+      color: #e6edf3;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .term-bar {
+      background-color: var(--paper-code-header);
+      padding: 0.45rem 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #383e46;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    .copy-btn {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.18rem 0.45rem;
+      border: 1px solid #57606a;
+      background-color: transparent;
+      color: #e6edf3;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background-color: #383e46;
+    }
+
+    .term-content {
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex: 1;
+    }
+
+    .term-cmd {
+      font-size: 0.75rem;
+      line-height: 1.5;
+      color: #9ecbff;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .term-note {
+      font-family: var(--font-sans);
+      font-size: 0.79rem;
+      line-height: 1.45;
+      color: #b5bcc4;
+      border-top: 1px solid #30363d;
+      padding-top: 0.55rem;
+    }
+
+    /* ==========================================================================
+       8. SECTION 5: PACKET ENCAPSULATION & FORWARDING WALKTHROUGH
+       ========================================================================== */
+    .walkthrough-box {
+      border: 1px solid var(--rule-strong);
+      background-color: var(--paper-elevated);
+      padding: 1rem;
+    }
+
+    .walkthrough-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      padding-bottom: 0.85rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--rule-hairline);
+    }
+
+    .step-buttons {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .walkthrough-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .step-item {
+      width: 100%;
+      text-align: left;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--rule-hairline);
+      background-color: var(--paper-bg);
+      color: var(--ink-primary);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.81rem;
+    }
+
+    .step-item:hover {
+      background-color: var(--paper-subtle);
+    }
+
+    .step-item.active {
+      background-color: var(--ink-primary);
+      color: var(--ink-inverse);
+      border-color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .step-item.skipped {
+      opacity: 0.5;
+      border-style: dashed;
+    }
+
+    .step-pdu-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      white-space: nowrap;
+    }
+
+    .step-pane {
+      border: 1px solid var(--rule-strong);
+      background-color: var(--paper-bg);
+      padding: 1rem;
+    }
+
+    .step-pane-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .step-pane h3 {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .step-pane p {
+      font-size: 0.87rem;
+      color: var(--ink-secondary);
+      margin-bottom: 0.8rem;
+    }
+
+    .step-os-remark {
+      border-left: 3px solid var(--rule-strong);
+      padding-left: 0.7rem;
+      font-size: 0.82rem;
+      color: var(--ink-primary);
+      margin-bottom: 0.9rem;
+    }
+
+    .frame-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      padding: 0.6rem;
+      background-color: var(--paper-code);
+      border: 1px solid var(--rule-strong);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+    }
+
+    .frame-field {
+      padding: 0.32rem 0.5rem;
+      color: #111827;
+      font-weight: 600;
+    }
+
+    .f-l2 { background-color: #fde68a; }
+    .f-l3 { background-color: #bae6fd; }
+    .f-l4 { background-color: #bbf7d0; }
+    .f-l5 { background-color: #fbcfe8; }
+    .f-raw { background-color: #e2e8f0; }
+
+    /* Status line for copy actions */
+    .status-line {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      background-color: var(--paper-code);
+      color: #e6edf3;
+      border: 1px solid var(--rule-strong);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.45rem 0.8rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      z-index: 60;
+    }
+
+    .status-line.visible {
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       9. RESPONSIVE ADJUSTMENTS
+       ========================================================================== */
+    @media (max-width: 1080px) {
+      .stack-workspace,
+      .arch-columns,
+      .cli-grid,
+      .walkthrough-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .note-sheet {
+        position: static;
+      }
+
+      .arch-col {
+        border-right: none;
+        border-bottom: 1px solid var(--rule-hairline);
+      }
+
+      .arch-col:last-child {
+        border-bottom: none;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .menu-toggle-btn {
+        display: inline-block;
+      }
+
+      .handbook-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .toc-nav {
+        display: none;
+        border-right: none;
+        border-bottom: 1px solid var(--rule-strong);
+        padding: 0.75rem 1rem;
+      }
+
+      .toc-nav.open {
+        display: block;
+      }
+
+      .toc-sticky {
+        position: static;
+      }
+
+      .sheet-main {
+        padding: 1.25rem 1rem 3.5rem;
+      }
+
+      .stack-row {
+        grid-template-columns: 1fr;
+      }
+
+      .app-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .app-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Utility Bar -->
+  <header class="doc-header">
+    <div class="doc-header-left">
+      <span class="doc-id">REF // TCP-IP-5L</span>
+      <span class="doc-title-short">5-Layer TCP/IP Suite: Windows, Linux &amp; Cisco IOS</span>
+    </div>
+    <div class="doc-header-right">
+      <button type="button" class="btn-flat menu-toggle-btn" id="tocToggleBtn">Contents</button>
+      <button type="button" class="btn-flat" id="themeBtn">Slate Dark</button>
+    </div>
+  </header>
+
+  <div class="handbook-layout">
+    <!-- Left Table of Contents -->
+    <aside class="toc-nav" id="tocNav">
+      <div class="toc-sticky">
+        <div class="toc-heading">Contents</div>
+        <ul class="toc-list">
+          <li><a href="#sec-suite" class="toc-link active">1. Five-Layer Suite &amp; RFCs</a></li>
+          <li><a href="#sec-arch" class="toc-link">2. Kernel &amp; Forwarding Planes</a></li>
+          <li><a href="#sec-diffs" class="toc-link">3. Parameter &amp; Behavior Diffs</a></li>
+          <li><a href="#sec-cli" class="toc-link">4. CLI Command Equivalents</a></li>
+          <li><a href="#sec-flow" class="toc-link">5. Encapsulation &amp; CEF Path</a></li>
+        </ul>
+        <div class="toc-meta-box">
+          <p><strong>Model basis:</strong> 5-layer TCP/IP stack (Application absorbing OSI Session &amp; Presentation).</p>
+          <p><strong>Targets covered:</strong> Windows (tcpip.sys / NDIS), Linux (sk_buff / Netfilter), Cisco IOS &amp; IOS-XE (CEF).</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Reference Sheet -->
+    <main class="sheet-main">
+
+      <div class="sheet-title-block">
+        <div class="sheet-kicker">Section 2.3 &bull; Protocol Stack &amp; Systems Implementation Notes</div>
+        <h1>5-Layer TCP/IP Protocol Suite Across Windows, Linux, and Cisco IOS</h1>
+        <p class="sheet-abstract">
+          Field reference comparing the five-layer TCP/IP model—Application (covering SMTP, FTP, HTTP/SSH, DNS, SNMP, NFS, RPC, and TFTP), Transport (TCP, UDP), Network (IP, ICMP, IGMP, ARP, RARP), Data Link, and Physical—and how host kernels versus dedicated routers implement, tune, and forward traffic on the wire.
+        </p>
+        <div class="target-strip">
+          <span class="target-item"><span class="swatch swatch-win"></span> Windows (tcpip.sys / NDIS / WFP)</span>
+          <span class="target-item"><span class="swatch swatch-lin"></span> Linux (sk_buff / Netfilter / XDP)</span>
+          <span class="target-item"><span class="swatch swatch-ios"></span> Cisco IOS / IOS-XE (CEF / FIB / ASIC)</span>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           1. FIVE-LAYER SUITE & PROTOCOL INSPECTOR
+           ==================================================================== -->
+      <section id="sec-suite" class="chapter">
+        <div class="chapter-head">
+          <h2>1. Five-Layer TCP/IP Protocol Suite</h2>
+          <span class="chapter-num">LAYERS 1–5</span>
+        </div>
+        <p class="chapter-lead">
+          Select any layer label, OSI sublayer mapping, or protocol block to view its wire format, PDU name, and how Windows, Linux, and Cisco IOS handle it.
+        </p>
+
+        <div class="stack-workspace">
+          <!-- Left: Stack Diagram -->
+          <div class="diagram-sheet">
+            <div class="diagram-topbar">
+              <span>5-Layer TCP/IP Reference Stack</span>
+              <span>Select a block</span>
+            </div>
+
+            <!-- Layer 5: Application -->
+            <div class="stack-row">
+              <div class="layer-col">
+                <button type="button" class="layer-btn" data-key="layer_app">Application<small>TCP/IP L5</small></button>
+                <button type="button" class="osi-btn" data-key="osi_pres">Presentation (OSI 6)</button>
+                <button type="button" class="osi-btn" data-key="osi_sess">Session (OSI 5)</button>
+              </div>
+              <div class="layer-panel app">
+                <div class="layer-panel-meta">
+                  <span>Application Protocols</span>
+                  <span>PDU: Message / Stream</span>
+                </div>
+                <div class="app-grid">
+                  <button type="button" class="proto-chip" data-key="smtp">SMTP<span>TCP 25/587</span></button>
+                  <button type="button" class="proto-chip" data-key="ftp">FTP<span>TCP 20/21</span></button>
+                  <button type="button" class="proto-chip" data-key="http_telnet">HTTP/SSH<span>80/443/22</span></button>
+                  <button type="button" class="proto-chip" data-key="dns">DNS<span>UDP/TCP 53</span></button>
+                  <button type="button" class="proto-chip" data-key="snmp">SNMP<span>UDP 161/162</span></button>
+                  <div class="split-stack">
+                    <button type="button" class="proto-chip" data-key="nfs">NFS<span>2049</span></button>
+                    <button type="button" class="proto-chip" data-key="rpc">RPC<span>111/135</span></button>
+                  </div>
+                  <button type="button" class="proto-chip" data-key="tftp">TFTP<span>UDP 69</span></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Layer 4: Transport -->
+            <div class="stack-row">
+              <div class="layer-col">
+                <button type="button" class="layer-btn" data-key="layer_trans">Transport<small>Layer 4</small></button>
+              </div>
+              <div class="layer-panel trans">
+                <div class="layer-panel-meta">
+                  <span>Process-to-Process Delivery</span>
+                  <span>PDU: Segment / Datagram</span>
+                </div>
+                <div class="trans-grid">
+                  <button type="button" class="proto-chip" data-key="tcp">TCP<span>Proto 6 &bull; Reliable</span></button>
+                  <button type="button" class="proto-chip" data-key="udp">UDP<span>Proto 17 &bull; Datagram</span></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Layer 3: Network -->
+            <div class="stack-row">
+              <div class="layer-col">
+                <button type="button" class="layer-btn" data-key="layer_net">Network<small>Layer 3</small></button>
+              </div>
+              <div class="layer-panel net">
+                <div class="layer-panel-meta">
+                  <span>Internetworking, Control &amp; Resolution</span>
+                  <span>PDU: Packet</span>
+                </div>
+                <div class="net-box">
+                  <div class="net-row-top">
+                    <button type="button" class="proto-chip net-sub" data-key="icmp">ICMP<span>Proto 1 / 58</span></button>
+                    <button type="button" class="proto-chip net-sub" data-key="igmp">IGMP<span>Proto 2 / MLD</span></button>
+                  </div>
+                  <button type="button" class="proto-chip net-main selected" data-key="ip">IP (IPv4 / IPv6)<span>Best-Effort Packet Routing</span></button>
+                  <div class="net-row-bottom">
+                    <button type="button" class="proto-chip net-sub" data-key="rarp">RARP<span>0x8035</span></button>
+                    <button type="button" class="proto-chip net-sub" data-key="arp">ARP<span>0x0806 / NDP</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Layer 2: Data Link -->
+            <div class="stack-row">
+              <div class="layer-col">
+                <button type="button" class="layer-btn" data-key="layer_link">Data Link<small>Layer 2</small></button>
+              </div>
+              <div class="layer-panel link">
+                <div class="layer-panel-meta">
+                  <span>Local Link Framing &amp; MAC</span>
+                  <span>PDU: Frame</span>
+                </div>
+                <div class="two-col-span">
+                  <button type="button" class="proto-chip" data-key="ethernet">Ethernet (802.3) / 802.1Q</button>
+                  <button type="button" class="proto-chip" data-key="wireless_wan">Wi-Fi (802.11) / PPP / HDLC</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Layer 1: Physical -->
+            <div class="stack-row">
+              <div class="layer-col">
+                <button type="button" class="layer-btn" data-key="layer_phys">Physical<small>Layer 1</small></button>
+              </div>
+              <div class="layer-panel phys">
+                <div class="layer-panel-meta">
+                  <span>Underlying Network Media</span>
+                  <span>PDU: Bits / Symbols</span>
+                </div>
+                <div class="two-col-span">
+                  <button type="button" class="proto-chip" data-key="phys_copper_fiber">Copper (1000BASE-T) / Fiber</button>
+                  <button type="button" class="proto-chip" data-key="phys_rf">RF (OFDM / QAM) &amp; Clocking</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Technical Inspector -->
+          <div class="note-sheet" id="protocolInspector"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           2. KERNEL & FORWARDING PLANE ARCHITECTURE
+           ==================================================================== -->
+      <section id="sec-arch" class="chapter">
+        <div class="chapter-head">
+          <h2>2. Stack Architecture Across Windows, Linux, and Cisco IOS</h2>
+          <span class="chapter-num">INTERNALS</span>
+        </div>
+        <p class="chapter-lead">
+          General-purpose operating systems optimize for multi-process socket I/O and host security policies; Cisco IOS/IOS-XE separates control routing protocols from wire-speed packet forwarding.
+        </p>
+
+        <div class="arch-columns">
+          <div class="arch-col">
+            <div class="arch-col-top">
+              <h3><span class="swatch swatch-win"></span> Microsoft Windows</h3>
+              <span>tcpip.sys &bull; NDIS 6.x &bull; WFP</span>
+            </div>
+            <ul class="arch-points">
+              <li>
+                <strong>Unified Kernel Driver (tcpip.sys)</strong>
+                Single dual-stack IPv4/IPv6 driver running in kernel mode (Ring 0), handling address resolution, IP forwarding (when enabled), and TCP/UDP state machines.
+              </li>
+              <li>
+                <strong>Buffer Chains (NET_BUFFER_LIST)</strong>
+                Represents packet data using <span class="mono-inline">NET_BUFFER_LIST</span>, <span class="mono-inline">NET_BUFFER</span>, and Memory Descriptor Lists (<span class="mono-inline">MDL</span>) to avoid redundant payload copies.
+              </li>
+              <li>
+                <strong>NDIS &amp; Hardware Offloads</strong>
+                NDIS/NetAdapterCx mediates between <span class="mono-inline">tcpip.sys</span> and NIC miniports, supporting RSS, RSC, Large Send Offload (LSO), and UDP Segmentation Offload (USO).
+              </li>
+              <li>
+                <strong>WFP &amp; Winsock2</strong>
+                Windows Filtering Platform (WFP) exposes callout hooks across L2/L3/L4 for firewall and IPsec rules; user apps use Winsock2 (<span class="mono-inline">ws2_32.dll</span>) and I/O Completion Ports (IOCP).
+              </li>
+            </ul>
+          </div>
+
+          <div class="arch-col">
+            <div class="arch-col-top">
+              <h3><span class="swatch swatch-lin"></span> Linux Kernel</h3>
+              <span>net/ipv4 &bull; sk_buff &bull; Netfilter / XDP</span>
+            </div>
+            <ul class="arch-points">
+              <li>
+                <strong>In-Kernel Protocol Stack</strong>
+                Implemented directly in kernel C subsystems (<span class="mono-inline">net/ipv4</span>, <span class="mono-inline">net/ipv6</span>, <span class="mono-inline">net/core</span>) with namespaces, VRFs, and policy routing built in.
+              </li>
+              <li>
+                <strong>Socket Buffer (struct sk_buff)</strong>
+                Tracks packet metadata and header offsets (<span class="mono-inline">head</span>, <span class="mono-inline">data</span>, <span class="mono-inline">tail</span>, <span class="mono-inline">end</span>) via pointer adjustments so headers can be pushed or pulled without copying the body.
+              </li>
+              <li>
+                <strong>NAPI &amp; eBPF / XDP</strong>
+                NAPI polls NIC rings under heavy load to avoid interrupt storms; XDP runs eBPF programs early in the driver path before <span class="mono-inline">sk_buff</span> allocation.
+              </li>
+              <li>
+                <strong>Netfilter &amp; BSD Sockets</strong>
+                Five Netfilter hooks (<span class="mono-inline">PREROUTING</span>, <span class="mono-inline">INPUT</span>, <span class="mono-inline">FORWARD</span>, <span class="mono-inline">OUTPUT</span>, <span class="mono-inline">POSTROUTING</span>) serve <span class="mono-inline">nftables</span>/<span class="mono-inline">iptables</span>; apps use POSIX sockets with <span class="mono-inline">epoll</span> or <span class="mono-inline">io_uring</span>.
+              </li>
+            </ul>
+          </div>
+
+          <div class="arch-col">
+            <div class="arch-col-top">
+              <h3><span class="swatch swatch-ios"></span> Cisco IOS / IOS-XE</h3>
+              <span>CEF &bull; FIB &bull; Adjacency / ASIC</span>
+            </div>
+            <ul class="arch-points">
+              <li>
+                <strong>Three Operational Planes</strong>
+                Separates <em>Control Plane</em> (OSPF, EIGRP, BGP, ARP/NDP), <em>Data Plane</em> (transit packet switching), and <em>Management Plane</em> (SSH, SNMP, RESTCONF/NETCONF).
+              </li>
+              <li>
+                <strong>Cisco Express Forwarding (CEF)</strong>
+                Compiles the routing table into a <strong>FIB</strong> (Forwarding Information Base) and pairs prefixes with pre-built Layer 2 headers in the <strong>Adjacency Table</strong>.
+              </li>
+              <li>
+                <strong>TCAM &amp; ASIC Forwarding</strong>
+                On IOS-XE switching/routing hardware, FIB lookups, ACL matches, and L2 rewrites execute in TCAM and forwarding ASICs; IOS-XE runs <span class="mono-inline">iosd</span> over a Linux kernel and programs hardware via FED.
+              </li>
+              <li>
+                <strong>Control Plane vs. Transit</strong>
+                Transit traffic is not terminated at Layer 4/5 unless stateful inspection or NAT is configured; the router's own TCP/UDP stack only serves local control/management sessions.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           3. PROTOCOL PARAMETER & BEHAVIORAL DIFFERENCES
+           ==================================================================== -->
+      <section id="sec-diffs" class="chapter">
+        <div class="chapter-head">
+          <h2>3. Behavioral &amp; Default Parameter Differences</h2>
+          <span class="chapter-num">COMPARISON</span>
+        </div>
+        <p class="chapter-lead">
+          RFC compliance still leaves room for implementation defaults and host/router roles. Filter by layer or search for a specific timer, port range, or algorithm.
+        </p>
+
+        <div class="filter-toolbar">
+          <div class="filter-group" id="diffFilterGroup">
+            <button type="button" class="btn-flat active" data-layer="ALL">All</button>
+            <button type="button" class="btn-flat" data-layer="L2">L2 / ARP</button>
+            <button type="button" class="btn-flat" data-layer="L3">L3 / IP &amp; ICMP</button>
+            <button type="button" class="btn-flat" data-layer="L4">L4 / TCP</button>
+            <button type="button" class="btn-flat" data-layer="L5">L5 / Ports</button>
+          </div>
+          <input type="search" id="diffSearch" class="search-box" placeholder="Filter by TTL, CUBIC, ARP, PMTUD..." aria-label="Filter parameter differences" />
+        </div>
+
+        <div class="table-scroll">
+          <table class="ref-table">
+            <thead>
+              <tr>
+                <th>Parameter</th>
+                <th>Windows</th>
+                <th>Linux</th>
+                <th>Cisco IOS / IOS-XE</th>
+              </tr>
+            </thead>
+            <tbody id="diffTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           4. CLI DIAGNOSTIC EQUIVALENTS
+           ==================================================================== -->
+      <section id="sec-cli" class="chapter">
+        <div class="chapter-head">
+          <h2>4. Diagnostic &amp; Configuration CLI Equivalents</h2>
+          <span class="chapter-num">OPERATIONS</span>
+        </div>
+        <p class="chapter-lead">
+          Common inspection and tuning tasks mapped across Windows (PowerShell / CMD), Linux (<span class="mono-inline">iproute2</span> / <span class="mono-inline">ss</span> / <span class="mono-inline">sysctl</span>), and Cisco IOS/IOS-XE EXEC/config commands.
+        </p>
+
+        <div class="cli-workbench">
+          <div class="task-bar" id="cliTaskBar"></div>
+          <div class="cli-grid" id="cliGrid"></div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           5. ENCAPSULATION & FORWARDING WALKTHROUGH
+           ==================================================================== -->
+      <section id="sec-flow" class="chapter">
+        <div class="chapter-head">
+          <h2>5. Host Encapsulation vs. Cisco CEF Forwarding Path</h2>
+          <span class="chapter-num">PACKET FLOW</span>
+        </div>
+        <p class="chapter-lead">
+          Step through an outbound packet built across all five layers on a Windows or Linux host, and compare it against a transit packet routed through a Cisco IOS/IOS-XE interface.
+        </p>
+
+        <div class="walkthrough-box">
+          <div class="walkthrough-controls">
+            <div class="filter-group">
+              <button type="button" class="btn-flat active" id="pathHostBtn">Host Egress (L5 &rarr; L1)</button>
+              <button type="button" class="btn-flat" id="pathRouterBtn">Cisco IOS CEF Transit (L1 &rarr; L3 &rarr; L2)</button>
+            </div>
+            <div class="step-buttons">
+              <button type="button" class="btn-flat" id="prevStepBtn">Prev</button>
+              <button type="button" class="btn-flat" id="nextStepBtn">Next</button>
+              <button type="button" class="btn-flat" id="resetStepBtn">Reset</button>
+            </div>
+          </div>
+
+          <div class="walkthrough-grid">
+            <div class="step-list" id="stepList"></div>
+            <div class="step-pane" id="stepPane"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="status-line" id="statusLine">Copied</div>
+
+  <script>
+    const PROTOCOLS = {
+      ip: {
+        title: "IP (Internet Protocol — IPv4 & IPv6)",
+        meta: "Layer 3 (Network) • RFC 791 / RFC 8200 • PDU: Packet",
+        desc: "Connectionless, best-effort packet delivery across interconnected networks using hierarchical IP addresses, TTL/Hop Limit loop prevention, and routing table lookups.",
+        wire: "IPv4 (20–60B): [Ver(4)|IHL(4)|DSCP/ECN(8)|TotalLen(16)] [ID(16)|Flags(3)|FragOff(13)] [TTL(8)|Proto(8)|HdrCsum(16)] [SrcIP(32)] [DstIP(32)]\nIPv6 (40B):    [Ver(4)|TrafficClass(8)|FlowLabel(20)] [PayloadLen(16)|NextHdr(8)|HopLimit(8)] [SrcIPv6(128)] [DstIPv6(128)]",
+        win: "Handled in tcpip.sys with a unified dual-stack IPv4/IPv6 design. Defaults to the Strong Host Model (packets must arrive on the interface assigned the target IP) and IP forwarding disabled unless enabled.",
+        lin: "Handled in net/ipv4 and net/ipv6. Defaults to the Weak Host Model (accepts packets for local IPs across interfaces unless rp_filter=1 restricts it) and supports policy routing, VRFs, and ip_forward.",
+        ios: "Transit routing is programmed into the CEF FIB; ASICs decrement TTL/Hop Limit and recalculate the IPv4 checksum at line rate without involving the IOS control-plane CPU."
+      },
+      icmp: {
+        title: "ICMP (Internet Control Message Protocol)",
+        meta: "Layer 3 Control • RFC 792 (Proto 1) / RFC 4443 (ICMPv6, 58) • PDU: ICMP Message",
+        desc: "Reports delivery errors (Destination Unreachable, Time Exceeded, Packet Too Big) and supports reachability checks (Echo Request/Reply). In IPv6, ICMPv6 also carries Neighbor Discovery (NDP) and Router Advertisements.",
+        wire: "[Type(8)] [Code(8)] [Checksum(16)] [Rest of Header: Identifier & Sequence or MTU(32)] [Original IP Header + Payload Snippet]",
+        win: "Inbound ICMPv4 Echo Request is blocked by default on Public/Domain firewall profiles; ICMPv6 NDP is allowed. Windows tracert sends ICMP Echo Requests with incrementing TTLs.",
+        lin: "Rate-limits outbound ICMP responses via net.ipv4.icmp_ratelimit and supports unprivileged ping sockets via net.ipv4.ping_group_range. traceroute defaults to UDP ports 33434+.",
+        ios: "Processed on the control plane (subject to CoPP and ip icmp rate-limit unreachable). Native ping and traceroute run directly from IOS EXEC mode."
+      },
+      igmp: {
+        title: "IGMP (Internet Group Management Protocol)",
+        meta: "Layer 3 Multicast • RFC 3376 (IGMPv3, Proto 2) / RFC 3810 (MLDv2) • PDU: IGMP Message",
+        desc: "Allows hosts on a local subnet to report and leave IPv4 multicast group memberships to neighboring multicast routers. IPv6 uses MLD (Multicast Listener Discovery) inside ICMPv6.",
+        wire: "[Type: 0x11 Query / 0x22 v3 Report(8)] [MaxRespCode(8)] [Checksum(16)] [GroupAddress(32) / Group Records]",
+        win: "tcpip.sys implements IGMPv3 (including Source-Specific Multicast) and MLDv2 when sockets join multicast groups via IP_ADD_MEMBERSHIP / IPV6_JOIN_GROUP.",
+        lin: "Controlled with sysctl settings such as net.ipv4.igmp_max_memberships and net.ipv4.force_igmp_version; viewable via ip maddr show or /proc/net/igmp.",
+        ios: "Switches use IGMP Snooping to limit multicast flooding to ports with listeners; routers run IGMP querier/router roles alongside PIM."
+      },
+      arp: {
+        title: "ARP (Address Resolution Protocol)",
+        meta: "Layer 2/3 Boundary • RFC 826 (EtherType 0x0806) / RFC 4861 (IPv6 NDP) • PDU: ARP Frame",
+        desc: "Maps a 32-bit IPv4 address to a 48-bit MAC address on a local broadcast link. IPv6 replaces ARP with ICMPv6 Neighbor Solicitation and Neighbor Advertisement messages.",
+        wire: "[HWType:1(16)] [ProtoType:0x0800(16)] [HWLen:6(8)] [ProtoLen:4(8)] [Opcode:1 Req/2 Rep(16)] [SenderMAC(48)] [SenderIP(32)] [TargetMAC(48)] [TargetIP(32)]",
+        win: "Uses per-interface neighbor tables with a randomized reachable lifetime (15–45s) and sends Gratuitous ARP / DAD checks when addresses come up.",
+        lin: "Managed by the kernel neighbor subsystem (REACHABLE, STALE, DELAY, PROBE) with gc_stale_time defaulting to 60s; arp_ignore and arp_announce govern multi-homed ARP behavior.",
+        ios: "Defaults to a 4-hour (14,400s) ARP cache timeout (arp timeout) to keep broadcast overhead low on router interfaces; switch CAM MAC tables default to 300s."
+      },
+      rarp: {
+        title: "RARP (Reverse Address Resolution Protocol)",
+        meta: "Layer 2/3 Boundary (Legacy) • RFC 903 (EtherType 0x8035) • PDU: RARP Frame",
+        desc: "Older protocol enabling diskless hosts to request an IPv4 address using their own MAC address. Superseded by BOOTP and DHCP because it lacks routing support and only supplies an IP address.",
+        wire: "Same 28-byte layout as ARP with EtherType 0x8035 and Opcode 3 (RARP Request) or Opcode 4 (RARP Reply).",
+        win: "Not used; Windows obtains IPv4/IPv6 configuration and options via the DHCP client service.",
+        lin: "Removed from modern Linux kernels; distributions rely on DHCP clients such as systemd-networkd, NetworkManager, or dhclient.",
+        ios: "Legacy RARP server support is obsolete in modern IOS/IOS-XE in favor of DHCP and ip helper-address relay."
+      },
+      tcp: {
+        title: "TCP (Transmission Control Protocol)",
+        meta: "Layer 4 (Transport) • RFC 9293 (Protocol 6) • PDU: Segment",
+        desc: "Connection-oriented, reliable, ordered byte-stream protocol using a three-way handshake, sequence/ACK numbers, sliding window flow control, SACK, and congestion control.",
+        wire: "[SrcPort(16)|DstPort(16)] [SeqNum(32)] [AckNum(32)] [HdrLen(4)|Res(4)|Flags(8)|WinSize(16)] [Checksum(16)|UrgPtr(16)] [Options: MSS, WScale, SACK, TS]",
+        win: "Uses CUBIC by default on modern Windows 10/11 and Server releases (plus LEDBAT++ for low-priority background traffic), window auto-tuning, and NIC offload features.",
+        lin: "Defaults to CUBIC with BBR available in-tree; supports SYN cookies (tcp_syncookies), SACK, and extensive sysctl tuning under net.ipv4.tcp_*.",
+        ios: "Transit TCP packets are forwarded without session termination; IOS runs a TCP stack for local control/management sessions such as BGP, SSH, and HTTP/RESTCONF."
+      },
+      udp: {
+        title: "UDP (User Datagram Protocol)",
+        meta: "Layer 4 (Transport) • RFC 768 (Protocol 17) • PDU: Datagram",
+        desc: "Stateless, connectionless datagram protocol providing port multiplexing and an optional IPv4 checksum (mandatory in IPv6) without retransmission or congestion control.",
+        wire: "[SrcPort(16)] [DstPort(16)] [Length(16)] [Checksum(16)] [Datagram Payload]",
+        win: "Supports UDP Segmentation Offload (USO) and UDP Receive Side Coalescing (URO) on recent Windows builds for UDP-heavy protocols like QUIC and WireGuard.",
+        lin: "Supports UDP GSO/GRO and SO_REUSEPORT for distributing datagrams across worker sockets on multi-core systems.",
+        ios: "Forwarded at line rate in the data plane; terminated locally on the router for DNS relay, DHCP relay, SNMP, Syslog, NTP, and TFTP."
+      },
+      smtp: {
+        title: "SMTP (Simple Mail Transfer Protocol)",
+        meta: "Layer 5 (Application) • RFC 5321 • TCP 25 / 587 / 465",
+        desc: "Text-based protocol for sending and relaying email messages between mail servers and clients using verbs such as EHLO, MAIL FROM, RCPT TO, and DATA.",
+        wire: "TCP Stream: 220 <server> ESMTP -> EHLO <client> -> STARTTLS -> MAIL FROM:<...> -> RCPT TO:<...> -> DATA -> 354 -> <message> -> . -> 250 OK",
+        win: "Used by Exchange transport roles, IIS SMTP service, or .NET/PowerShell mail clients.",
+        lin: "Typically served by user-space MTAs such as Postfix, Exim, or Sendmail.",
+        ios: "No mail server daemon; EEM scripts can send SMTP alert emails if configured."
+      },
+      ftp: {
+        title: "FTP (File Transfer Protocol)",
+        meta: "Layer 5 (Application) • RFC 959 • TCP 21 (Control) / TCP 20 or Ephemeral (Data)",
+        desc: "Transfers files over separate control and data connections, operating in Active mode (server connects to client port) or Passive mode (client connects to server-advertised port).",
+        wire: "Control (TCP 21): USER / PASS / PASV (227 h1,h2,h3,h4,p1,p2) / RETR or STOR\nData: Unframed byte stream over separate TCP connection",
+        win: "Includes ftp.exe client (defaults to Active mode) and IIS FTP; stateful inspection/ALGs help traverse NAT and firewalls.",
+        lin: "Clients such as curl and lftp commonly use Passive mode; nf_conntrack_ftp tracks control/data port pairings in Netfilter.",
+        ios: "Includes an IOS FTP client (copy ftp://...) configurable with ip ftp username/password/passive, plus NAT/firewall FTP application inspection."
+      },
+      http_telnet: {
+        title: "HTTP / HTTPS & SSH / Telnet",
+        meta: "Layer 5 (Application) • RFC 9110 / RFC 4251 / RFC 854 • TCP 80, 443, 22, 23",
+        desc: "Covers web transport (HTTP/1.1, HTTP/2, HTTP/3 over QUIC) and interactive remote shell/terminal access (encrypted SSH vs. cleartext Telnet).",
+        wire: "HTTP: GET /path HTTP/1.1\\r\\nHost: example.com\\r\\n\\r\\n\nSSHv2: [PacketLength(32)] [PaddingLength(8)] [EncryptedPayload] [MAC]",
+        win: "HTTP.sys handles kernel-mode HTTP/HTTPS serving for IIS/HTTP listeners; OpenSSH client and server are available natively.",
+        lin: "User-space servers (Nginx, Apache, Caddy) and OpenSSH sshd run over standard POSIX sockets.",
+        ios: "Provides SSHv2 on VTY lines and optional HTTP/HTTPS management or RESTCONF APIs on the control/management plane."
+      },
+      dns: {
+        title: "DNS (Domain Name System)",
+        meta: "Layer 5 (Application) • RFC 1035 / RFC 6891 • UDP/TCP 53",
+        desc: "Resolves domain names to records such as A, AAAA, MX, TXT, and PTR. Uses UDP port 53 for standard queries and switches to TCP port 53 for large responses (truncated UDP) or zone transfers.",
+        wire: "[ID(16)] [Flags(16)] [QDCOUNT(16)] [ANCOUNT(16)] [NSCOUNT(16)] [ARCOUNT(16)] [Questions] [Resource Records]",
+        win: "Managed by the DNS Client service (Dnscache), supporting per-interface DNS servers, Name Resolution Policy Table (NRPT), and DoH.",
+        lin: "Configured via /etc/resolv.conf and /etc/nsswitch.conf, often managed by systemd-resolved, NetworkManager, or local caching resolvers.",
+        ios: "Acts as a DNS client (ip name-server, ip domain-lookup) and can forward queries as a local DNS proxy (ip dns server)."
+      },
+      snmp: {
+        title: "SNMP (Simple Network Management Protocol)",
+        meta: "Layer 5 (Application) • RFC 3411–3418 • UDP 161 / 162",
+        desc: "Polls device counters and configuration variables organized in MIB trees by OID, or receives asynchronous traps/informs. SNMPv3 adds authentication and encryption.",
+        wire: "ASN.1 BER: [Version] [SecurityParameters] [ScopedPDU: ContextID, PDU(Get/GetNext/GetBulk/Response/Trap), RequestID, VarBinds]",
+        win: "Supports SNMP/WMI monitoring agents and trap handling depending on installed components.",
+        lin: "Commonly implemented via Net-SNMP (snmpd, snmpwalk) to expose interface, CPU, and memory metrics.",
+        ios: "Widely used on routers and switches (snmp-server) with v2c communities or v3 authPriv to monitor interfaces, routes, and hardware state."
+      },
+      nfs: {
+        title: "NFS (Network File System)",
+        meta: "Layer 5 (Application) • RFC 7530 (v4) / RFC 8881 (v4.1) • TCP/UDP 2049",
+        desc: "Enables remote file access over a network using RPC operations (such as LOOKUP, READ, WRITE, COMMIT). NFSv4 runs over TCP port 2049 and integrates locking and mounting.",
+        wire: "ONC RPC Body: [NFSv4 Tag] [MinorVersion] [Operations: PUTFH, READ/WRITE, GETATTR...]",
+        win: "Available via Windows Client/Server for NFS features, mapping NFS permissions and file operations onto NTFS.",
+        lin: "Deeply integrated with the Linux VFS via in-kernel NFS client (fs/nfs) and server (knfsd) modules.",
+        ios: "Not used on Cisco IOS routers; routers use TFTP, FTP, SCP, or HTTP/HTTPS for file and image transfers."
+      },
+      rpc: {
+        title: "RPC (Remote Procedure Call)",
+        meta: "Layer 5 (Session/Presentation Role) • RFC 5531 / RFC 1832 • TCP/UDP 111 / 135",
+        desc: "Allows a program to invoke procedures on another host using marshaled arguments (such as XDR) and transaction IDs (XID) to match requests with replies.",
+        wire: "[XID(32)] [MsgType: Call/Reply(32)] [RPCVer(32)] [Prog(32)] [ProgVer(32)] [Proc(32)] [Auth Creds & Verifier]",
+        win: "Microsoft RPC (MS-RPC) over TCP 135 (Endpoint Mapper) and SMB/named pipes supports RPC services, WMI/DCOM, and Active Directory replication.",
+        lin: "ONC RPC uses rpcbind on port 111 to map RPC program numbers to listening ports for services such as NFSv3.",
+        ios: "Cisco IOS does not run general ONC/MS-RPC services; modern programmatic management on IOS-XE uses NETCONF, RESTCONF, or gNMI."
+      },
+      tftp: {
+        title: "TFTP (Trivial File Transfer Protocol)",
+        meta: "Layer 5 (Application) • RFC 1350 / RFC 2347 • UDP 69",
+        desc: "Simple stop-and-wait file transfer protocol over UDP with no authentication or directory listing, using 512-byte data blocks by default (or negotiated blocks via RFC 2347).",
+        wire: "[Opcode: 1 RRQ, 2 WRQ, 3 DATA, 4 ACK, 5 ERR(16)] [Block#(16) or Filename\\0Mode\\0] [Data(0–512B)]",
+        win: "Provides an optional tftp.exe client and PXE/WDS deployment tooling.",
+        lin: "Provided by packages such as tftpd-hpa or dnsmasq for network boot and firmware staging.",
+        ios: "Standard for quick config/image copies (copy running-config tftp:) and ROMMON recovery (tftpdnld), with optional ip tftp blocksize tuning."
+      },
+      layer_app: {
+        title: "Layer 5: Application Layer",
+        meta: "TCP/IP Layer 5 • Combines OSI Layers 5, 6 & 7 • PDU: Application Message",
+        desc: "Groups network-facing applications and protocols. Unlike the 7-layer OSI model, TCP/IP does not mandate separate Session and Presentation layers; those functions sit inside protocols or libraries.",
+        wire: "[Protocol Header (HTTP / DNS / SMTP / SNMP / TFTP)] + [Application Data]",
+        win: "Runs mainly in user-mode processes talking to tcpip.sys through Winsock2, with exceptions like HTTP.sys and SMB running in the kernel.",
+        lin: "Runs in user-space daemons and applications communicating with the kernel via BSD/POSIX socket syscalls.",
+        ios: "Runs on the control/management processor for protocols terminated on the router itself (SSH, SNMP, BGP, HTTP)."
+      },
+      osi_pres: {
+        title: "Presentation Function (OSI Layer 6 in TCP/IP Layer 5)",
+        meta: "Data Format, Serialization & Encryption • RFC 8446 (TLS) / RFC 1832 (XDR)",
+        desc: "Covers character encoding, structured serialization (XDR, ASN.1 BER, JSON/Protobuf), compression, and encryption (TLS) performed before or alongside application logic.",
+        wire: "TLS Record: [ContentType(8)] [ProtocolVersion(16)] [Length(16)] [Encrypted Fragment + AEAD Tag]",
+        win: "Handled via SChannel / SSPI and CNG cryptographic APIs or application libraries.",
+        lin: "Handled by user-space libraries (OpenSSL, GnuTLS, etc.) or kernel TLS (kTLS) offload.",
+        ios: "Handled by IOS crypto/PKI subsystems and crypto hardware/ASICs for SSH, TLS, and IPsec."
+      },
+      osi_sess: {
+        title: "Session Function (OSI Layer 5 in TCP/IP Layer 5)",
+        meta: "Dialog State & Socket Association • POSIX Sockets / Protocol IDs",
+        desc: "Tracks logical exchanges between endpoints using OS socket descriptors/handles alongside protocol-level identifiers such as TLS session tickets, RPC XIDs, or application tokens.",
+        wire: "Maintained in OS socket/handle tables plus application-layer sequence/transaction IDs.",
+        win: "Tracked via kernel handles and Winsock socket state associated with active processes.",
+        lin: "Tracked via file descriptors pointing to kernel socket structures (struct socket / struct sock).",
+        ios: "Tracked via VTY sessions, AAA session IDs, and stateful NAT/firewall session entries."
+      },
+      layer_trans: {
+        title: "Layer 4: Transport Layer",
+        meta: "TCP/IP Layer 4 • RFC 9293 / RFC 768 • PDU: Segment / Datagram",
+        desc: "Delivers data between specific application processes using 16-bit source and destination ports, adding reliability and congestion control in TCP or lightweight datagrams in UDP.",
+        wire: "[SrcPort(16)] [DstPort(16)] [Transport Header Fields & Checksum] [Layer 5 Payload]",
+        win: "Implemented in tcpip.sys with RSS to spread processing across CPU cores.",
+        lin: "Implemented in kernel TCP/UDP code with RFS, SO_REUSEPORT, and congestion control modules.",
+        ios: "Ignored during standard transit routing; inspected only when matching L4 ports in ACLs, NAT/PAT, QoS, or firewall rules."
+      },
+      layer_net: {
+        title: "Layer 3: Network Layer",
+        meta: "TCP/IP Layer 3 • RFC 791 / RFC 8200 • PDU: Packet",
+        desc: "Handles logical addressing and packet forwarding across networks via IP, paired with ICMP for diagnostics/errors, IGMP for multicast membership, and ARP/RARP for link-layer address mapping.",
+        wire: "[Layer 3 IP Header] + [Layer 4 Segment/Datagram]",
+        win: "Endpoint-oriented by default; routing can be enabled via configuration or RRAS.",
+        lin: "Supports both host networking and full software routing with iproute2, policy rules, and VRFs.",
+        ios: "Central routing layer: builds routing tables via routing protocols and forwards packets using CEF."
+      },
+      layer_link: {
+        title: "Layer 2: Data Link Layer",
+        meta: "TCP/IP Layer 2 • IEEE 802.3 / 802.1Q / RFC 1661 • PDU: Frame",
+        desc: "Frames Layer 3 packets for a single hop using link-layer addresses (such as 48-bit MAC addresses), VLAN tags, and frame check sequences (FCS) to detect transmission errors.",
+        wire: "[DstAddr] [SrcAddr] [Optional 802.1Q Tag(32)] [EtherType(16)] [IP Packet] [FCS(32)]",
+        win: "Managed via NDIS/NetAdapterCx drivers and NIC hardware.",
+        lin: "Managed via net_device drivers, bridges, bonds, VLAN interfaces, and Open vSwitch.",
+        ios: "Handled by interface controllers and switch/router ASICs, rewriting L2 headers at each routed hop."
+      },
+      layer_phys: {
+        title: "Layer 1: Physical Layer",
+        meta: "TCP/IP Layer 1 • IEEE 802.3 / 802.11 • PDU: Bits / Symbols",
+        desc: "Moves raw bits across physical media—copper cabling, optical fiber, or radio waves—using defined electrical levels, optical wavelengths, RF modulation, and timing.",
+        wire: "Preamble + SFD followed by line-encoded bits/symbols on the medium.",
+        win: "Controlled by NIC PHY hardware and drivers; link speed/duplex reported via NDIS and PowerShell/netsh.",
+        lin: "Controlled by NIC and PHY drivers; inspected and configured via ethtool and iw.",
+        ios: "Controlled by interface hardware and SFP/QSFP transceivers; monitored via show interfaces and transceiver diagnostics."
+      },
+      ethernet: {
+        title: "IEEE 802.3 Ethernet & 802.1Q VLANs",
+        meta: "Layer 2 Framing • IEEE 802.3 / 802.1Q • PDU: Ethernet Frame",
+        desc: "Standard wired LAN framing using destination/source MAC addresses, EtherType (0x0800 for IPv4, 0x86DD for IPv6), optional 4-byte 802.1Q VLAN tags, and a 32-bit CRC trailer.",
+        wire: "[DstMAC(6B)] [SrcMAC(6B)] [802.1Q(4B, opt)] [EtherType(2B)] [Payload(46–1500B)] [FCS(4B)]",
+        win: "VLAN IDs and offloads are configured in adapter properties or Hyper-V virtual switches.",
+        lin: "Supports 802.1Q VLAN interfaces (ip link add ... type vlan id N) and hardware VLAN offload.",
+        ios: "Core switching and routed sub-interface encapsulation (encapsulation dot1Q <vlan-id>)."
+      },
+      wireless_wan: {
+        title: "IEEE 802.11 Wi-Fi & Serial WAN (PPP / HDLC)",
+        meta: "Layer 2 Media Protocols • IEEE 802.11 / RFC 1661 • PDU: MAC / PPP Frame",
+        desc: "Link-layer protocols tailored to wireless LANs (using MAC addresses, management/control/data frames, and CSMA/CA) or point-to-point links (such as PPP/PPPoE or HDLC).",
+        wire: "802.11: [FrameCtrl(2B)] [Duration(2B)] [Addr1(6B)] [Addr2(6B)] [Addr3(6B)] [SeqCtrl(2B)] [Body] [FCS(4B)]",
+        win: "Managed by the WLAN AutoConfig service and Native Wi-Fi NDIS drivers.",
+        lin: "Handled by mac80211/cfg80211 in the kernel and wpa_supplicant or iwd in user space.",
+        ios: "Supports PPP/PPPoE/HDLC on WAN interfaces and wireless controller/AP integration."
+      },
+      phys_copper_fiber: {
+        title: "Twisted-Pair Copper & Optical Fiber PHYs",
+        meta: "Layer 1 Wired Media • IEEE 802.3ab / 802.3ae • PDU: Signals / Symbols",
+        desc: "Transmits Ethernet bits as voltage pulses over twisted-pair copper or light pulses over multimode/single-mode fiber using physical coding and auto-negotiation.",
+        wire: "Physical signaling & line coding (e.g., 64B/66B or PAM4) rather than L2/L3 protocol headers.",
+        win: "Link status, speed, and duplex are exposed through NDIS and Get-NetAdapter.",
+        lin: "Queried and set using ethtool (speed, duplex, autoneg, optical lane levels).",
+        ios: "Configured under interfaces (speed, duplex, media-type) with error counters visible in show interfaces."
+      },
+      phys_rf: {
+        title: "RF Modulation & Link Timing",
+        meta: "Layer 1 Wireless / Serial • IEEE 802.11ax / ITU-T • PDU: RF Symbols",
+        desc: "Carries digital frames over 2.4 GHz, 5 GHz, or 6 GHz radio channels using OFDM/OFDMA and QAM modulation, or over clocked serial circuits.",
+        wire: "PLCP Preamble + PHY Header (MCS, bandwidth) + OFDM/QAM modulated symbols.",
+        win: "Channel, band, PHY rate, and signal quality are shown via netsh wlan show interfaces.",
+        lin: "Frequency, MCS bitrate, and signal dBm are reported by iw dev <iface> link.",
+        ios: "Wireless controllers manage RF channels and power; serial interfaces handle DCE/DTE clock rates."
+      }
+    };
+
+    const DIFFS = [
+      {
+        layer: "L3",
+        param: "Default IPv4 TTL",
+        win: "<strong>128</strong> on Windows hosts.",
+        lin: "<strong>64</strong> (<span class='mono-inline'>net.ipv4.ip_default_ttl=64</span>).",
+        ios: "<strong>255</strong> for packets originated by IOS; decremented by 1 per transit hop."
+      },
+      {
+        layer: "L4",
+        param: "Ephemeral Port Range",
+        win: "<strong>49152–65535</strong> (IANA dynamic range).",
+        lin: "<strong>32768–60999</strong> (<span class='mono-inline'>net.ipv4.ip_local_port_range</span>).",
+        ios: "Typically <strong>1024–65535</strong> or <strong>49152–65535</strong> depending on IOS version and NAT/PAT configuration."
+      },
+      {
+        layer: "L4",
+        param: "Default TCP Congestion Control",
+        win: "<strong>CUBIC</strong> on modern Windows 10/11 &amp; Server (plus LEDBAT++ for background traffic).",
+        lin: "<strong>CUBIC</strong> by default; <strong>BBR</strong> available in the standard kernel.",
+        ios: "<strong>TCP NewReno</strong> (with SACK/window scaling) for IOS control-plane TCP connections."
+      },
+      {
+        layer: "L3",
+        param: "Host Routing Model",
+        win: "<strong>Strong Host Model</strong> by default (drops ingress packets if destination IP is not bound to that receiving interface).",
+        lin: "<strong>Weak Host Model</strong> by default (accepts packets for any local IP unless <span class='mono-inline'>rp_filter=1</span> is set).",
+        ios: "<strong>Router Forwarding Model</strong>: routes packets between interfaces via CEF unless addressed to a local router IP."
+      },
+      {
+        layer: "L3",
+        param: "Traceroute Probe Type",
+        win: "<span class='mono-inline'>tracert</span> sends <strong>ICMP Echo Requests</strong> with increasing TTLs.",
+        lin: "<span class='mono-inline'>traceroute</span> defaults to <strong>UDP</strong> (ports 33434+), with <span class='mono-inline'>-I</span> for ICMP and <span class='mono-inline'>-T</span> for TCP.",
+        ios: "<span class='mono-inline'>traceroute</span> defaults to <strong>UDP</strong> probes (port 33434+)."
+      },
+      {
+        layer: "L2",
+        param: "ARP Cache Lifetime",
+        win: "Randomized reachable window (roughly <strong>15–45s</strong>) per RFC 4861 neighbor rules.",
+        lin: "Stale timeout defaults to <strong>60s</strong> (<span class='mono-inline'>gc_stale_time</span>) with neighbor probing.",
+        ios: "Defaults to <strong>4 hours (14,400s)</strong> via <span class='mono-inline'>arp timeout</span> to cut ARP broadcast traffic."
+      },
+      {
+        layer: "L3",
+        param: "Path MTU Discovery (PMTUD)",
+        win: "Sets DF on TCP and supports blackhole detection (<span class='mono-inline'>EnablePMTUBHDetect</span>).",
+        lin: "Sets DF on TCP and supports packetization-layer PMTUD (<span class='mono-inline'>tcp_mtu_probing</span>).",
+        ios: "Sends ICMP Fragmentation Needed (Type 3, Code 4) when DF is set and MTU is exceeded; supports <span class='mono-inline'>ip tcp adjust-mss</span>."
+      },
+      {
+        layer: "L3",
+        param: "IPv6 Privacy Addresses",
+        win: "<strong>Enabled by default</strong> for outbound connections (temporary addresses alongside stable/EUI-64 addresses).",
+        lin: "Controlled by <span class='mono-inline'>net.ipv6.conf.*.use_tempaddr</span> (often off on servers, on in desktop managers).",
+        ios: "<strong>Disabled</strong>; router interfaces use configured static addresses or EUI-64 interface IDs."
+      },
+      {
+        layer: "L5",
+        param: "Low Ports (< 1024) &amp; Privileges",
+        win: "Enforced via user privileges, URL reservations, and firewall/service ACLs.",
+        lin: "Requires root or <span class='mono-inline'>CAP_NET_BIND_SERVICE</span> (or <span class='mono-inline'>ip_unprivileged_port_start</span>).",
+        ios: "Governed by IOS privilege levels (0–15) and explicit feature configuration."
+      }
+    ];
+
+    const CLI_TASKS = [
+      {
+        id: "routes",
+        label: "Routing / FIB",
+        win: {
+          cmd: "Get-NetRoute -AddressFamily IPv4\n# CMD:\nroute print -4",
+          note: "Lists IPv4 routes maintained by tcpip.sys including interface index and metric."
+        },
+        lin: {
+          cmd: "ip route show\nip route get 1.1.1.1",
+          note: "Queries the Linux routing table and shows the exact egress interface, source IP, and gateway chosen."
+        },
+        ios: {
+          cmd: "show ip route\nshow ip cef 1.1.1.1",
+          note: "Compares the control-plane routing table against the CEF Forwarding Information Base."
+        }
+      },
+      {
+        id: "sockets",
+        label: "Active TCP / UDP",
+        win: {
+          cmd: "Get-NetTCPConnection -State Established,Listen\nnetstat -ano",
+          note: "Shows active TCP sockets and owning Windows process IDs."
+        },
+        lin: {
+          cmd: "ss -tulnp\nss -ti state established",
+          note: "Displays listening and connected sockets plus TCP RTT, cwnd, and congestion algorithm details."
+        },
+        ios: {
+          cmd: "show tcp brief all\nshow control-plane host open-ports",
+          note: "Shows TCP sessions and listening ports terminated on the router's control/management plane."
+        }
+      },
+      {
+        id: "arp",
+        label: "ARP / Neighbor Table",
+        win: {
+          cmd: "Get-NetNeighbor -AddressFamily IPv4\nGet-NetNeighbor -AddressFamily IPv6",
+          note: "Displays IPv4 ARP and IPv6 NDP entries and neighbor reachability states."
+        },
+        lin: {
+          cmd: "ip neigh show",
+          note: "Prints the kernel ARP/NDP neighbor cache and state flags (REACHABLE, STALE, FAILED)."
+        },
+        ios: {
+          cmd: "show ip arp\nshow adjacency",
+          note: "Shows ARP table entries alongside CEF Layer 2 adjacency rewrite information."
+        }
+      },
+      {
+        id: "capture",
+        label: "Packet Capture",
+        win: {
+          cmd: "pktmon start --etw -p 0 -f trace.etl\npktmon stop\npktmon etl2pcap trace.etl -o trace.pcapng",
+          note: "Captures packets in Windows and converts the trace to pcapng."
+        },
+        lin: {
+          cmd: "tcpdump -i eth0 -nn port 53\n# or save to file:\ntcpdump -i eth0 -nn -w out.pcap",
+          note: "Captures frames from a Linux interface without resolving hostnames or service names."
+        },
+        ios: {
+          cmd: "monitor capture CAP interface Gi0/0 both\nmonitor capture CAP start\nmonitor capture CAP stop\nmonitor capture CAP export flash:cap.pcap",
+          note: "Runs Embedded Packet Capture (EPC) on IOS-XE and exports a pcap file."
+        }
+      },
+      {
+        id: "tuning",
+        label: "Stack Tuning",
+        win: {
+          cmd: "Get-NetTCPSetting -SettingName InternetCustom\nSet-NetTCPSetting -SettingName InternetCustom -CongestionProvider CUBIC",
+          note: "Inspects and updates a Windows TCP transfer profile."
+        },
+        lin: {
+          cmd: "sysctl net.ipv4.tcp_congestion_control\nsysctl -w net.ipv4.ip_forward=1",
+          note: "Reads or sets live kernel network parameters."
+        },
+        ios: {
+          cmd: "configure terminal\nip cef\nip tcp path-mtu-discovery",
+          note: "Ensures CEF is enabled and turns on TCP path MTU discovery for local IOS connections."
+        }
+      }
+    ];
+
+    const FLOWS = {
+      host: [
+        {
+          label: "L5: Application Write",
+          pdu: "Payload",
+          fields: [{ c: "f-l5", t: "Application Data" }],
+          heading: "Application Writes Data to a Socket",
+          body: "The application passes bytes to the socket API. Any TLS encryption or payload serialization (JSON, XDR, ASN.1) happens here before the kernel frames the data.",
+          remark: "Windows uses Winsock/IOCP and MDL chains; Linux uses POSIX socket calls and sk_buff allocations."
+        },
+        {
+          label: "L4: Transport Segment",
+          pdu: "TCP/UDP",
+          fields: [
+            { c: "f-l4", t: "TCP/UDP Hdr (Ports, Seq/Ack)" },
+            { c: "f-l5", t: "Payload" }
+          ],
+          heading: "Transport Layer Adds Ports & Reliability/Framing",
+          body: "TCP attaches source/destination ports, sequence/acknowledgment numbers, window fields, and options; UDP attaches ports and length. Checksums or TSO/GSO may be offloaded to the NIC.",
+          remark: "On Linux, sk_buff pointers move backward as headers are prepended without copying the payload."
+        },
+        {
+          label: "L3: Network IP Packet",
+          pdu: "IP Packet",
+          fields: [
+            { c: "f-l3", t: "IP Hdr (Src/Dst IP, TTL, Proto)" },
+            { c: "f-l4", t: "TCP/UDP Hdr" },
+            { c: "f-l5", t: "Payload" }
+          ],
+          heading: "Routing Lookup & IP Header Construction",
+          body: "The stack selects the outgoing interface and next-hop IP from the routing table, sets the initial TTL/Hop Limit, records the upper protocol number, and computes the IPv4 header checksum.",
+          remark: "Firewall/NAT hooks (Netfilter in Linux, WFP in Windows) run at defined points along this path."
+        },
+        {
+          label: "L2: Data Link Frame",
+          pdu: "Frame",
+          fields: [
+            { c: "f-l2", t: "Eth Hdr (Dst/Src MAC, Type)" },
+            { c: "f-l3", t: "IP Hdr" },
+            { c: "f-l4", t: "TCP/UDP Hdr" },
+            { c: "f-l5", t: "Payload" },
+            { c: "f-raw", t: "FCS" }
+          ],
+          heading: "ARP/NDP Resolution & Ethernet Framing",
+          body: "The next-hop IP is mapped to a MAC address via ARP (IPv4) or NDP (IPv6). An Ethernet header is prepended; the NIC appends the trailing Frame Check Sequence (FCS).",
+          remark: "MAC addresses identify the immediate link peer (such as the default gateway), not the final remote host."
+        },
+        {
+          label: "L1: Physical Bitstream",
+          pdu: "Bits/RF",
+          fields: [
+            { c: "f-raw", t: "Preamble/SFD" },
+            { c: "f-l2", t: "Eth Hdr" },
+            { c: "f-l3", t: "IP Hdr" },
+            { c: "f-l4", t: "TCP/UDP Hdr" },
+            { c: "f-l5", t: "Payload" },
+            { c: "f-raw", t: "FCS" }
+          ],
+          heading: "Transmitted Over Copper, Fiber, or Wireless",
+          body: "The physical transceiver adds synchronization preamble bits and encodes the frame onto electrical, optical, or radio signals.",
+          remark: "Layer 1 details depend strictly on the physical medium and interface hardware."
+        }
+      ],
+      router: [
+        {
+          label: "L1: Ingress PHY",
+          pdu: "Signals",
+          fields: [
+            { c: "f-raw", t: "Preamble/SFD" },
+            { c: "f-l2", t: "Ingress L2 Hdr" },
+            { c: "f-l3", t: "IP Hdr (TTL)" },
+            { c: "f-l4", t: "L4 Hdr" },
+            { c: "f-l5", t: "Payload" },
+            { c: "f-raw", t: "FCS" }
+          ],
+          heading: "Ingress Interface Receives Physical Signals",
+          body: "The router's ingress interface recovers timing and decodes incoming signals into a raw frame.",
+          remark: "Handled by interface PHY/MAC hardware."
+        },
+        {
+          label: "L2: FCS Check & Strip",
+          pdu: "IP Packet",
+          fields: [
+            { c: "f-l3", t: "IP Hdr (TTL)" },
+            { c: "f-l4", t: "L4 Hdr" },
+            { c: "f-l5", t: "Payload" }
+          ],
+          heading: "Verify Frame Integrity & Remove Old L2 Header",
+          body: "The interface checks the FCS and destination MAC, then strips the incoming Layer 2 header and trailer to expose the Layer 3 packet.",
+          remark: "Bad checksums increment input/CRC error counters and drop the frame."
+        },
+        {
+          label: "L3: CEF Lookup & TTL",
+          pdu: "Routed IP",
+          fields: [
+            { c: "f-l3", t: "IP Hdr (TTL-1, New Csum)" },
+            { c: "f-l4", t: "L4 Hdr" },
+            { c: "f-l5", t: "Payload" }
+          ],
+          heading: "CEF FIB Lookup, TTL Decrement & Checksum Update",
+          body: "Using the pre-built CEF FIB, the forwarding engine matches the longest prefix for the destination IP, decrements TTL by 1, updates the IPv4 checksum, and selects the egress adjacency.",
+          remark: "On Cisco IOS-XE hardware, FIB and adjacency lookups happen in forwarding ASICs/TCAM."
+        },
+        {
+          label: "L2: Egress Rewrite",
+          pdu: "New Frame",
+          fields: [
+            { c: "f-l2", t: "New L2 Hdr (Next-Hop MAC)" },
+            { c: "f-l3", t: "IP Hdr (TTL-1)" },
+            { c: "f-l4", t: "L4 Hdr" },
+            { c: "f-l5", t: "Payload" },
+            { c: "f-raw", t: "New FCS" }
+          ],
+          heading: "Prepend New Next-Hop Layer 2 Header",
+          body: "The router attaches a fresh Layer 2 header using its own egress MAC as source and the next-hop's MAC (from the CEF adjacency table) as destination, then sends the frame out L1.",
+          remark: "Source and destination IP addresses remain unchanged across hops; MAC addresses change at every hop."
+        },
+        {
+          label: "L4–L5: Not Terminated",
+          pdu: "Bypassed",
+          skipped: true,
+          fields: [
+            { c: "f-l2", t: "New L2 Hdr" },
+            { c: "f-l3", t: "IP Hdr" },
+            { c: "f-l4", t: "L4 (Untouched)" },
+            { c: "f-l5", t: "L5 (Untouched)" },
+            { c: "f-raw", t: "New FCS" }
+          ],
+          heading: "Upper Layers Bypassed for Normal Transit Packets",
+          body: "A router forwards transit packets at Layers 1–3 without opening TCP streams or application payloads. Packets are only sent to the IOS control-plane CPU when addressed to the router, TTL expires, or an exception/punt condition occurs.",
+          remark: "Contrast with hosts, which process every layer up to the receiving application."
+        }
+      ]
+    };
+
+    (function initHandbook() {
+      // Theme toggle (Warm paper <-> Dark slate)
+      const themeBtn = document.getElementById("themeBtn");
+      themeBtn.addEventListener("click", () => {
+        const html = document.documentElement;
+        const isSlate = html.getAttribute("data-theme") === "slate";
+        html.setAttribute("data-theme", isSlate ? "paper" : "slate");
+        themeBtn.textContent = isSlate ? "Slate Dark" : "Paper Light";
+      });
+
+      // Mobile TOC toggle
+      const tocToggleBtn = document.getElementById("tocToggleBtn");
+      const tocNav = document.getElementById("tocNav");
+      tocToggleBtn.addEventListener("click", () => {
+        tocNav.classList.toggle("open");
+      });
+
+      document.querySelectorAll(".toc-link").forEach(link => {
+        link.addEventListener("click", () => {
+          document.querySelectorAll(".toc-link").forEach(el => el.classList.remove("active"));
+          link.classList.add("active");
+          tocNav.classList.remove("open");
+        });
+      });
+
+      // Status message helper (no alert)
+      const statusLine = document.getElementById("statusLine");
+      let statusTimer = null;
+      function notifyStatus(text) {
+        statusLine.textContent = text;
+        statusLine.classList.add("visible");
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(() => {
+          statusLine.classList.remove("visible");
+        }, 1800);
+      }
+
+      function copyCommand(text) {
+        const helper = document.createElement("textarea");
+        helper.value = text;
+        helper.setAttribute("readonly", "");
+        helper.style.position = "absolute";
+        helper.style.left = "-9999px";
+        document.body.appendChild(helper);
+        helper.select();
+        try {
+          document.execCommand("copy");
+          notifyStatus("Copied command to clipboard");
+        } catch (_) {
+          notifyStatus("Copy failed");
+        }
+        document.body.removeChild(helper);
+      }
+
+      // Section 1: Protocol & Layer Inspector
+      const inspector = document.getElementById("protocolInspector");
+      const selectableBlocks = document.querySelectorAll("[data-key]");
+
+      function showProtocol(key) {
+        const entry = PROTOCOLS[key] || PROTOCOLS.ip;
+        selectableBlocks.forEach(btn => {
+          btn.classList.toggle("selected", btn.getAttribute("data-key") === key);
+        });
+
+        inspector.innerHTML = `
+          <div class="note-head">
+            <div class="note-title">${entry.title}</div>
+            <div class="note-meta">${entry.meta}</div>
+          </div>
+          <p class="note-desc">${entry.desc}</p>
+          <div class="wire-block">
+            <div class="wire-label">Header / PDU Layout</div>
+            <pre>${entry.wire}</pre>
+          </div>
+          <div class="os-notes-list">
+            <div class="os-note-entry win">
+              <h4>Windows</h4>
+              <p>${entry.win}</p>
+            </div>
+            <div class="os-note-entry lin">
+              <h4>Linux</h4>
+              <p>${entry.lin}</p>
+            </div>
+            <div class="os-note-entry ios">
+              <h4>Cisco IOS / IOS-XE</h4>
+              <p>${entry.ios}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      selectableBlocks.forEach(btn => {
+        btn.addEventListener("click", () => showProtocol(btn.getAttribute("data-key")));
+      });
+      showProtocol("ip");
+
+      // Section 3: Differences Table
+      const diffTbody = document.getElementById("diffTbody");
+      const diffFilterBtns = document.querySelectorAll("#diffFilterGroup .btn-flat");
+      const diffSearch = document.getElementById("diffSearch");
+      let selectedLayer = "ALL";
+
+      function renderDiffs() {
+        const term = diffSearch.value.trim().toLowerCase();
+        const rows = DIFFS.filter(item => {
+          const layerOk = selectedLayer === "ALL" || item.layer === selectedLayer;
+          const textOk =
+            !term ||
+            item.param.toLowerCase().includes(term) ||
+            item.win.toLowerCase().includes(term) ||
+            item.lin.toLowerCase().includes(term) ||
+            item.ios.toLowerCase().includes(term);
+          return layerOk && textOk;
+        });
+
+        if (!rows.length) {
+          diffTbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:1.5rem;color:var(--ink-muted);">No matching entries.</td></tr>`;
+          return;
+        }
+
+        diffTbody.innerHTML = rows.map(r => `
+          <tr>
+            <td class="td-param">
+              <div>${r.param}</div>
+              <span class="td-layer">${r.layer}</span>
+            </td>
+            <td>${r.win}</td>
+            <td>${r.lin}</td>
+            <td>${r.ios}</td>
+          </tr>
+        `).join("");
+      }
+
+      diffFilterBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          diffFilterBtns.forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedLayer = btn.getAttribute("data-layer");
+          renderDiffs();
+        });
+      });
+
+      diffSearch.addEventListener("input", renderDiffs);
+      renderDiffs();
+
+      // Section 4: CLI Equivalents
+      const cliTaskBar = document.getElementById("cliTaskBar");
+      const cliGrid = document.getElementById("cliGrid");
+      let activeTaskId = CLI_TASKS[0].id;
+
+      function renderCli() {
+        cliTaskBar.innerHTML = CLI_TASKS.map(t => `
+          <button type="button" class="btn-flat ${t.id === activeTaskId ? "active" : ""}" data-task="${t.id}">
+            ${t.label}
+          </button>
+        `).join("");
+
+        cliTaskBar.querySelectorAll("[data-task]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            activeTaskId = btn.getAttribute("data-task");
+            renderCli();
+          });
+        });
+
+        const task = CLI_TASKS.find(t => t.id === activeTaskId) || CLI_TASKS[0];
+        const cols = [
+          { label: "Windows", swatch: "swatch-win", item: task.win },
+          { label: "Linux", swatch: "swatch-lin", item: task.lin },
+          { label: "Cisco IOS / IOS-XE", swatch: "swatch-ios", item: task.ios }
+        ];
+
+        cliGrid.innerHTML = cols.map((c, i) => `
+          <div class="term-box">
+            <div class="term-bar">
+              <span><span class="swatch ${c.swatch}" style="margin-right:6px;"></span>${c.label}</span>
+              <button type="button" class="copy-btn" data-cidx="${i}">Copy</button>
+            </div>
+            <div class="term-content">
+              <pre class="term-cmd">${c.item.cmd}</pre>
+              <div class="term-note">${c.item.note}</div>
+            </div>
+          </div>
+        `).join("");
+
+        cliGrid.querySelectorAll("[data-cidx]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-cidx"));
+            copyCommand(cols[idx].item.cmd);
+          });
+        });
+      }
+
+      renderCli();
+
+      // Section 5: Encapsulation & Forwarding Walkthrough
+      const pathHostBtn = document.getElementById("pathHostBtn");
+      const pathRouterBtn = document.getElementById("pathRouterBtn");
+      const prevStepBtn = document.getElementById("prevStepBtn");
+      const nextStepBtn = document.getElementById("nextStepBtn");
+      const resetStepBtn = document.getElementById("resetStepBtn");
+      const stepList = document.getElementById("stepList");
+      const stepPane = document.getElementById("stepPane");
+
+      let currentPath = "host";
+      let currentStep = 0;
+
+      function renderFlow() {
+        const steps = FLOWS[currentPath];
+        const active = steps[currentStep];
+
+        pathHostBtn.classList.toggle("active", currentPath === "host");
+        pathRouterBtn.classList.toggle("active", currentPath === "router");
+
+        prevStepBtn.disabled = currentStep === 0;
+        nextStepBtn.disabled = currentStep === steps.length - 1;
+
+        stepList.innerHTML = steps.map((s, idx) => `
+          <button type="button" class="step-item ${idx === currentStep ? "active" : ""} ${s.skipped ? "skipped" : ""}" data-sidx="${idx}">
+            <span>${s.label}</span>
+            <span class="step-pdu-tag">${s.pdu}</span>
+          </button>
+        `).join("");
+
+        stepList.querySelectorAll("[data-sidx]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            currentStep = Number(btn.getAttribute("data-sidx"));
+            renderFlow();
+          });
+        });
+
+        stepPane.innerHTML = `
+          <div class="step-pane-kicker">Step ${currentStep + 1} / ${steps.length}</div>
+          <h3>${active.heading}</h3>
+          <p>${active.body}</p>
+          <div class="step-os-remark"><strong>Note:</strong> ${active.remark}</div>
+          <div class="frame-strip">
+            ${active.fields.map(f => `<span class="frame-field ${f.c}">${f.t}</span>`).join("")}
+          </div>
+        `;
+      }
+
+      pathHostBtn.addEventListener("click", () => {
+        currentPath = "host";
+        currentStep = 0;
+        renderFlow();
+      });
+
+      pathRouterBtn.addEventListener("click", () => {
+        currentPath = "router";
+        currentStep = 0;
+        renderFlow();
+      });
+
+      prevStepBtn.addEventListener("click", () => {
+        if (currentStep > 0) {
+          currentStep--;
+          renderFlow();
+        }
+      });
+
+      nextStepBtn.addEventListener("click", () => {
+        const maxIdx = FLOWS[currentPath].length - 1;
+        if (currentStep < maxIdx) {
+          currentStep++;
+          renderFlow();
+        }
+      });
+
+      resetStepBtn.addEventListener("click", () => {
+        currentStep = 0;
+        renderFlow();
+      });
+
+      renderFlow();
+    })();
+  </script>
+</body>
+</html>

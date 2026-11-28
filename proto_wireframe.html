@@ -1,0 +1,1942 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protocol Wire-Frame Atlas — Interactive Visual Packet Inspector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* =========================================================================
+       ARCHIVAL PAPER & INK DESIGN SYSTEM
+       ========================================================================= */
+    :root {
+      --bg-ground: #F7F4EC;
+      --bg-surface: #FFFDF9;
+      --bg-well: #EFECE3;
+      --bg-hover: #E7E2D5;
+
+      --ink-primary: #1C1B18;
+      --ink-secondary: #4A4740;
+      --ink-muted: #736E64;
+
+      --accent-amber: #B45309;
+      --accent-amber-soft: #FEF3C7;
+      --accent-amber-border: #D97706;
+
+      --accent-teal: #0F766E;
+      --accent-teal-soft: #CCFBF1;
+      --accent-teal-border: #0D9488;
+
+      --border-subtle: #DED8CA;
+      --border-frame: #C7C0B0;
+
+      /* Segment tone tokens (muted archival tints) */
+      --seg-l2-bg: #F3EFE4;
+      --seg-l2-bd: #C5BFA8;
+      --seg-l3-bg: #E6F2F0;
+      --seg-l3-bd: #8EC2BA;
+      --seg-l4-bg: #FDF1E2;
+      --seg-l4-bd: #E0B27D;
+      --seg-l7-bg: #ECEAE3;
+      --seg-l7-bd: #B6B0A2;
+      --seg-pay-bg: #F6F4EE;
+      --seg-pay-bd: #C8C2B4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      background-color: var(--bg-ground);
+      color: var(--ink-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+    }
+
+    /* =========================================================================
+       EDITORIAL HEADER & CONTROLS
+       ========================================================================= */
+    .masthead {
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 1.25rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .masthead-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-teal);
+      margin-bottom: 0.25rem;
+    }
+
+    .masthead-title {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: clamp(1.75rem, 3vw, 2.35rem);
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .masthead-subtitle {
+      color: var(--ink-secondary);
+      font-size: 0.9rem;
+      max-width: 62ch;
+      margin-top: 0.35rem;
+    }
+
+    .controls-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .search-box {
+      flex: 1 1 240px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--bg-ground);
+      border: 1px solid var(--border-frame);
+      border-radius: 4px;
+      padding: 0.48rem 0.75rem;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      color: var(--ink-primary);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-teal);
+      background: var(--bg-surface);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .filter-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-right: 0.2rem;
+    }
+
+    .pill-btn {
+      background: var(--bg-ground);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-secondary);
+      border-radius: 4px;
+      padding: 0.34rem 0.62rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .pill-btn:hover {
+      background: var(--bg-hover);
+      color: var(--ink-primary);
+    }
+
+    .pill-btn.active {
+      background: var(--accent-teal);
+      border-color: var(--accent-teal);
+      color: #FFFFFF;
+    }
+
+    .toggle-switch {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--ink-primary);
+      cursor: pointer;
+      user-select: none;
+      padding: 0.3rem 0.55rem;
+      border-radius: 4px;
+      background: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .toggle-switch input {
+      accent-color: var(--accent-amber);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       PROTOCOL SELECTOR STRIP
+       ========================================================================= */
+    .protocol-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .proto-card-btn {
+      text-align: left;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      padding: 0.55rem 0.65rem;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .proto-card-btn:hover {
+      border-color: var(--border-frame);
+      background: var(--bg-well);
+    }
+
+    .proto-card-btn.active {
+      border-color: var(--accent-amber);
+      background: var(--accent-amber-soft);
+      box-shadow: inset 0 0 0 1px var(--accent-amber);
+    }
+
+    .proto-card-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .proto-card-meta {
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* =========================================================================
+       MAIN WORKSPACE: WIRE DIAGRAM + FIELD INSPECTION PANEL
+       ========================================================================= */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 1020px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .surface-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 1.25rem;
+    }
+
+    .protocol-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 0.9rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .protocol-title {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 1.5rem;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--ink-primary);
+    }
+
+    .protocol-summary {
+      font-size: 0.86rem;
+      color: var(--ink-secondary);
+      margin-top: 0.3rem;
+      max-width: 66ch;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .meta-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 0.2rem 0.5rem;
+      border-radius: 3px;
+      background: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-secondary);
+    }
+
+    .meta-tag.teal {
+      background: var(--accent-teal-soft);
+      border-color: var(--accent-teal-border);
+      color: var(--accent-teal);
+    }
+
+    /* Wire Diagram Blocks */
+    .diagram-section-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .wire-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 0.45rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .field-block {
+      border-radius: 4px;
+      padding: 0.52rem 0.6rem;
+      text-align: left;
+      cursor: pointer;
+      border: 1px solid var(--border-frame);
+      background: var(--seg-l7-bg);
+      color: var(--ink-primary);
+      transition: transform 0.1s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 62px;
+    }
+
+    .field-block.layer-l2 {
+      background: var(--seg-l2-bg);
+      border-color: var(--seg-l2-bd);
+    }
+
+    .field-block.layer-l3 {
+      background: var(--seg-l3-bg);
+      border-color: var(--seg-l3-bd);
+    }
+
+    .field-block.layer-l4 {
+      background: var(--seg-l4-bg);
+      border-color: var(--seg-l4-bd);
+    }
+
+    .field-block.layer-l7 {
+      background: var(--seg-l7-bg);
+      border-color: var(--seg-l7-bd);
+    }
+
+    .field-block.layer-payload {
+      background: var(--seg-pay-bg);
+      border-color: var(--seg-pay-bd);
+      border-style: dashed;
+    }
+
+    .field-block:hover {
+      border-color: var(--accent-teal);
+      transform: translateY(-1px);
+    }
+
+    .field-block.selected {
+      border-color: var(--accent-amber);
+      background: var(--accent-amber-soft);
+      box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.25);
+    }
+
+    .field-block-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.35rem;
+    }
+
+    .field-block-name {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--ink-primary);
+    }
+
+    .field-block-bytes {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.67rem;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .field-block-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.71rem;
+      color: var(--ink-secondary);
+      margin-top: 0.25rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Span helpers for 12-column wire grid */
+    .span-12 { grid-column: span 12; }
+    .span-8  { grid-column: span 8; }
+    .span-6  { grid-column: span 6; }
+    .span-4  { grid-column: span 4; }
+    .span-3  { grid-column: span 3; }
+
+    @media (max-width: 680px) {
+      .span-8, .span-6, .span-4, .span-3 {
+        grid-column: span 12;
+      }
+    }
+
+    /* Raw Wire Byte Strip */
+    .byte-strip-box {
+      background: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      padding: 0.75rem 0.85rem;
+      margin-top: 0.5rem;
+    }
+
+    .byte-strip-grid {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      line-height: 1.65;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.24rem;
+    }
+
+    .byte-cell {
+      padding: 0.04rem 0.22rem;
+      border-radius: 2px;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .byte-cell:hover {
+      background: var(--bg-hover);
+      color: var(--ink-primary);
+    }
+
+    .byte-cell.highlighted {
+      background: var(--accent-amber);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       INSPECTION PANEL (RIGHT COLUMN)
+       ========================================================================= */
+    .inspector-sticky {
+      position: sticky;
+      top: 1rem;
+    }
+
+    .inspector-heading {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin-bottom: 0.2rem;
+    }
+
+    .inspector-sub {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .spec-table {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 0.55rem 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .spec-key {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      padding-top: 0.1rem;
+    }
+
+    .spec-val {
+      font-size: 0.84rem;
+      color: var(--ink-primary);
+      word-break: break-word;
+    }
+
+    .spec-val.mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      background: var(--bg-well);
+      padding: 0.35rem 0.5rem;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .filter-box {
+      background: var(--bg-well);
+      border: 1px solid var(--border-frame);
+      border-radius: 5px;
+      padding: 0.7rem;
+      margin-top: 0.5rem;
+    }
+
+    .filter-box-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .filter-box-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-teal);
+    }
+
+    .filter-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--ink-primary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 0.45rem 0.55rem;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      background: var(--accent-teal);
+      border: 1px solid var(--accent-teal);
+      color: #FFFFFF;
+      border-radius: 4px;
+      padding: 0.28rem 0.6rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .copy-btn:hover {
+      background: #115E59;
+    }
+
+    .copy-btn.copied {
+      background: var(--accent-amber);
+      border-color: var(--accent-amber);
+    }
+
+    .empty-results {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 2rem;
+      text-align: center;
+      color: var(--ink-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Editorial Masthead -->
+    <header class="masthead">
+      <div>
+        <div class="masthead-kicker">Network Forensics &amp; Wire Structure Reference</div>
+        <h1 class="masthead-title">Protocol Wire-Frame Atlas</h1>
+        <p class="masthead-subtitle">
+          Select any of the ten core network protocols and click individual header or payload blocks to inspect byte offsets, wire values, protocol semantics, and Wireshark display filters.
+        </p>
+      </div>
+      <div class="badge-row">
+        <span class="meta-tag teal">10 Wire Diagrams</span>
+        <span class="meta-tag">Interactive Byte Ranges</span>
+      </div>
+    </header>
+
+    <!-- Search, Layer/Transport Filters & Show All Headers Toggle -->
+    <section class="controls-panel" aria-label="Protocol Filter Controls">
+      <div class="search-box">
+        <input
+          id="search-input"
+          class="search-input"
+          type="search"
+          placeholder="Search protocol, field, port, or filter (e.g. Kerberos, SNI, 445, ZeroWindow)..."
+          aria-label="Search protocols or fields"
+        />
+      </div>
+
+      <div class="filter-group" role="group" aria-label="Filter by layer or transport">
+        <span class="filter-label">Scope:</span>
+        <button type="button" class="pill-btn active" data-filter="all">All (10)</button>
+        <button type="button" class="pill-btn" data-filter="tcp">TCP</button>
+        <button type="button" class="pill-btn" data-filter="udp">UDP</button>
+        <button type="button" class="pill-btn" data-filter="l2-l3">Link / ARP</button>
+        <button type="button" class="pill-btn" data-filter="security">Auth &amp; TLS</button>
+        <button type="button" class="pill-btn" data-filter="app">App &amp; Voice</button>
+      </div>
+
+      <label class="toggle-switch" for="show-all-headers-toggle">
+        <input id="show-all-headers-toggle" type="checkbox" />
+        <span>Show All Headers</span>
+      </label>
+    </section>
+
+    <!-- Protocol Selector Strip -->
+    <nav id="protocol-strip" class="protocol-strip" aria-label="Protocol Selector"></nav>
+
+    <!-- Main Visual Wire Diagram + Field Inspector -->
+    <main id="main-workspace" class="workspace-grid">
+      <section id="diagram-card" class="surface-card" aria-label="Packet Wire Diagram"></section>
+
+      <aside class="surface-card inspector-sticky" aria-label="Field Inspection Panel">
+        <h2 id="inspector-title" class="inspector-heading">Field Inspection</h2>
+        <p id="inspector-subtitle" class="inspector-sub">Click any field block or wire byte to examine details.</p>
+        <div id="inspector-content"></div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =====================================================================
+         BYTE & HEX UTILITIES
+         ===================================================================== */
+      function strToBytes(text) {
+        const arr = [];
+        for (let i = 0; i < text.length; i++) {
+          arr.push(text.charCodeAt(i) & 0xff);
+        }
+        return arr;
+      }
+
+      function hexStrToBytes(hexStr) {
+        const clean = hexStr.replace(/[^0-9a-fA-F]/g, "");
+        const out = [];
+        for (let i = 0; i + 1 < clean.length; i += 2) {
+          out.push(parseInt(clean.slice(i, i + 2), 16));
+        }
+        return out;
+      }
+
+      function formatHexDump(bytes) {
+        if (!bytes || !bytes.length) return "00";
+        return bytes.map((b) => b.toString(16).padStart(2, "0")).join(" ");
+      }
+
+      function formatAsciiPreview(bytes) {
+        if (!bytes || !bytes.length) return "";
+        return bytes.map((b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : ".")).join("");
+      }
+
+      /* =====================================================================
+         10 PROTOCOL DEFINITIONS (WIRE BLOCKS + OUTER ENCAPSULATION HEADERS)
+         ===================================================================== */
+      const PROTOCOLS = [
+        {
+          id: "arp",
+          code: "ARP",
+          name: "Address Resolution Protocol (ARP Reply)",
+          transport: "Ethernet / L2",
+          tags: ["l2-l3"],
+          summary: "Maps an IPv4 address to a 48-bit MAC address on a local broadcast domain. Conflicting replies for a gateway IP indicate ARP spoofing/MITM.",
+          outerHeaders: [
+            {
+              name: "Ethernet Dst MAC",
+              layer: "l2",
+              span: 6,
+              offset: 0,
+              length: 6,
+              wireValue: "a4:83:e7:01:01:32",
+              bytes: hexStrToBytes("a483e7010132"),
+              meaning: "Destination hardware address receiving the ARP reply frame.",
+              filter: "eth.dst == a4:83:e7:01:01:32"
+            },
+            {
+              name: "Ethernet Src MAC",
+              layer: "l2",
+              span: 6,
+              offset: 6,
+              length: 6,
+              wireValue: "ca:fe:ba:be:00:99",
+              bytes: hexStrToBytes("cafebabe0099"),
+              meaning: "Transmitting interface MAC address (inspect for unexpected gateway MACs).",
+              filter: "eth.src == ca:fe:ba:be:00:99"
+            },
+            {
+              name: "EtherType (ARP)",
+              layer: "l2",
+              span: 12,
+              offset: 12,
+              length: 2,
+              wireValue: "0x0806",
+              bytes: hexStrToBytes("0806"),
+              meaning: "Indicates payload is Address Resolution Protocol (0x0806).",
+              filter: "eth.type == 0x0806"
+            }
+          ],
+          fields: [
+            {
+              name: "Hardware Type (HTYPE)",
+              layer: "l3",
+              span: 4,
+              offset: 14,
+              length: 2,
+              wireValue: "1 (Ethernet)",
+              bytes: hexStrToBytes("0001"),
+              meaning: "Link-layer protocol type; 0x0001 denotes standard 10/100/1000+ Ethernet.",
+              filter: "arp.hw.type == 1"
+            },
+            {
+              name: "Protocol Type (PTYPE)",
+              layer: "l3",
+              span: 4,
+              offset: 16,
+              length: 2,
+              wireValue: "0x0800 (IPv4)",
+              bytes: hexStrToBytes("0800"),
+              meaning: "Internetwork protocol being resolved; 0x0800 corresponds to IPv4.",
+              filter: "arp.proto.type == 0x0800"
+            },
+            {
+              name: "HLEN / PLEN",
+              layer: "l3",
+              span: 4,
+              offset: 18,
+              length: 2,
+              wireValue: "6 / 4",
+              bytes: hexStrToBytes("0604"),
+              meaning: "Hardware address length (6 bytes for MAC) and protocol address length (4 bytes for IPv4).",
+              filter: "arp.hw.size == 6 && arp.proto.size == 4"
+            },
+            {
+              name: "Opcode",
+              layer: "l3",
+              span: 6,
+              offset: 20,
+              length: 2,
+              wireValue: "2 (Reply / is-at)",
+              bytes: hexStrToBytes("0002"),
+              meaning: "1 = ARP Request (who-has), 2 = ARP Reply (is-at). Unsolicited replies can poison caches.",
+              filter: "arp.opcode == 2"
+            },
+            {
+              name: "Sender MAC Address",
+              layer: "l3",
+              span: 6,
+              offset: 22,
+              length: 6,
+              wireValue: "ca:fe:ba:be:00:99",
+              bytes: hexStrToBytes("cafebabe0099"),
+              meaning: "MAC address claimed by the sender for the Sender IP below.",
+              filter: "arp.src.hw_mac == ca:fe:ba:be:00:99"
+            },
+            {
+              name: "Sender IP Address",
+              layer: "l3",
+              span: 6,
+              offset: 28,
+              length: 4,
+              wireValue: "192.168.1.1",
+              bytes: hexStrToBytes("c0a80101"),
+              meaning: "IPv4 address claimed by Sender MAC (often default gateway 192.168.1.1 in MITM labs).",
+              filter: "arp.src.proto_ipv4 == 192.168.1.1"
+            },
+            {
+              name: "Target MAC Address",
+              layer: "l3",
+              span: 6,
+              offset: 32,
+              length: 6,
+              wireValue: "a4:83:e7:01:01:32",
+              bytes: hexStrToBytes("a483e7010132"),
+              meaning: "Target hardware address in the ARP message.",
+              filter: "arp.dst.hw_mac == a4:83:e7:01:01:32"
+            },
+            {
+              name: "Target IP Address",
+              layer: "l3",
+              span: 6,
+              offset: 38,
+              length: 4,
+              wireValue: "192.168.1.50",
+              bytes: hexStrToBytes("c0a80132"),
+              meaning: "Target IPv4 host receiving the address resolution response.",
+              filter: "arp.dst.proto_ipv4 == 192.168.1.50"
+            }
+          ]
+        },
+
+        {
+          id: "dns",
+          code: "DNS",
+          name: "Domain Name System (DNS TXT Query)",
+          transport: "UDP / 53",
+          tags: ["udp", "app"],
+          summary: "Resolves domain names to resource records over UDP/TCP port 53. Long or high-entropy subdomain labels on TXT/NULL queries are classic indicators of DNS tunneling.",
+          outerHeaders: [
+            {
+              name: "IPv4 Src / Dst",
+              layer: "l3",
+              span: 6,
+              offset: 26,
+              length: 8,
+              wireValue: "10.40.12.77 → 8.8.8.8",
+              bytes: hexStrToBytes("0a280c4d08080808"),
+              meaning: "Internal client querying external resolver 8.8.8.8.",
+              filter: "ip.addr == 10.40.12.77 && dns"
+            },
+            {
+              name: "UDP Ports (54901 → 53)",
+              layer: "l4",
+              span: 6,
+              offset: 34,
+              length: 8,
+              wireValue: "Src 54901, Dst 53, Len 56",
+              bytes: hexStrToBytes("d685003500380000"),
+              meaning: "Ephemeral client source port to standard DNS port 53.",
+              filter: "udp.port == 53"
+            }
+          ],
+          fields: [
+            {
+              name: "Transaction ID",
+              layer: "l7",
+              span: 3,
+              offset: 42,
+              length: 2,
+              wireValue: "0x7a12",
+              bytes: hexStrToBytes("7a12"),
+              meaning: "16-bit identifier matching DNS queries with their corresponding responses.",
+              filter: "dns.id == 0x7a12"
+            },
+            {
+              name: "Flags (Standard Query, RD=1)",
+              layer: "l7",
+              span: 3,
+              offset: 44,
+              length: 2,
+              wireValue: "0x0100 (Query, Recursion Desired)",
+              bytes: hexStrToBytes("0100"),
+              meaning: "QR=0 indicates query; RD=1 requests recursive resolution from the server.",
+              filter: "dns.flags.response == 0 && dns.flags.recdesired == 1"
+            },
+            {
+              name: "Questions / Answer RRs",
+              layer: "l7",
+              span: 3,
+              offset: 46,
+              length: 4,
+              wireValue: "QDCOUNT=1, ANCOUNT=0",
+              bytes: hexStrToBytes("00010000"),
+              meaning: "Number of entries in the Question section (1) and Answer section (0).",
+              filter: "dns.count.queries == 1"
+            },
+            {
+              name: "Authority / Additional RRs",
+              layer: "l7",
+              span: 3,
+              offset: 50,
+              length: 4,
+              wireValue: "NSCOUNT=0, ARCOUNT=1 (OPT)",
+              bytes: hexStrToBytes("00000001"),
+              meaning: "Additional records count; often 1 when EDNS0 OPT buffer advertisement is present.",
+              filter: "dns.count.add_rr >= 1"
+            },
+            {
+              name: "QNAME (Encoded Subdomain)",
+              layer: "payload",
+              span: 8,
+              offset: 54,
+              length: 34,
+              wireValue: "5345435245545f4b4559.exfil-tunnel.io",
+              bytes: strToBytes("\x205345435245545f4b4559\x0cexfil-tunnel\x02io\x00"),
+              meaning: "Length-prefixed DNS labels; hex-encoded prefix labels before a controlled domain suggest tunneling.",
+              filter: 'dns.qry.name contains "exfil-tunnel.io"'
+            },
+            {
+              name: "QTYPE & QCLASS",
+              layer: "l7",
+              span: 4,
+              offset: 88,
+              length: 4,
+              wireValue: "TXT (16) / IN (1)",
+              bytes: hexStrToBytes("00100001"),
+              meaning: "Query type 16 (TXT) in Internet class (1); TXT records are frequently abused for command/data channels.",
+              filter: "dns.qry.type == 16"
+            }
+          ]
+        },
+
+        {
+          id: "http",
+          code: "HTTP",
+          name: "Hypertext Transfer Protocol (HTTP/1.1 POST)",
+          transport: "TCP / 80",
+          tags: ["tcp", "app"],
+          summary: "Unencrypted application protocol over TCP/80. Form submissions, Basic auth headers, and session cookies travel in cleartext and are immediately readable on the wire.",
+          outerHeaders: [
+            {
+              name: "IPv4 Src / Dst",
+              layer: "l3",
+              span: 6,
+              offset: 26,
+              length: 8,
+              wireValue: "10.12.4.55 → 10.12.1.20",
+              bytes: hexStrToBytes("0a0c04370a0c0114"),
+              meaning: "Client workstation communicating with internal web server.",
+              filter: "ip.addr == 10.12.4.55 && http"
+            },
+            {
+              name: "TCP Ports & PSH,ACK",
+              layer: "l4",
+              span: 6,
+              offset: 34,
+              length: 20,
+              wireValue: "51822 → 80 [PSH, ACK]",
+              bytes: hexStrToBytes("ca6e005000000001000000015018ffff00000000"),
+              meaning: "PSH pushes application bytes immediately to the server receive buffer.",
+              filter: "tcp.port == 80 && tcp.flags.push == 1"
+            }
+          ],
+          fields: [
+            {
+              name: "Request Line",
+              layer: "l7",
+              span: 6,
+              offset: 54,
+              length: 22,
+              wireValue: "POST /login HTTP/1.1\\r\\n",
+              bytes: strToBytes("POST /login HTTP/1.1\r\n"),
+              meaning: "HTTP method (POST), target URI (/login), and protocol version (HTTP/1.1).",
+              filter: 'http.request.method == "POST" && http.request.uri == "/login"'
+            },
+            {
+              name: "Host Header",
+              layer: "l7",
+              span: 6,
+              offset: 76,
+              length: 29,
+              wireValue: "Host: intranet.corp.local\\r\\n",
+              bytes: strToBytes("Host: intranet.corp.local\r\n"),
+              meaning: "Virtual host name requested by the client.",
+              filter: 'http.host == "intranet.corp.local"'
+            },
+            {
+              name: "Content-Type & Length Headers",
+              layer: "l7",
+              span: 6,
+              offset: 105,
+              length: 62,
+              wireValue: "Content-Type: application/x-www-form-urlencoded",
+              bytes: strToBytes("Content-Type: application/x-www-form-urlencoded\r\nContent-Length: 43\r\n\r\n"),
+              meaning: "Declares URL-encoded form body and exact byte length (43 bytes) followed by CRLF delimiter.",
+              filter: "http.content_length == 43"
+            },
+            {
+              name: "Form Body Payload",
+              layer: "payload",
+              span: 6,
+              offset: 167,
+              length: 43,
+              wireValue: "username=a.mercer&password=Autumn2026!Vault",
+              bytes: strToBytes("username=a.mercer&password=Autumn2026!Vault"),
+              meaning: "Cleartext POST parameters containing username and password over unencrypted HTTP.",
+              filter: 'http contains "password="'
+            }
+          ]
+        },
+
+        {
+          id: "tls13",
+          code: "TLS 1.3",
+          name: "TLS 1.3 Handshake (Client Hello & SNI)",
+          transport: "TCP / 443",
+          tags: ["tcp", "security"],
+          summary: "Initiates an encrypted session over TCP/443. Even when application traffic is encrypted, the Client Hello Server Name Indication (SNI) extension reveals the target hostname.",
+          outerHeaders: [
+            {
+              name: "IPv4 Src / Dst",
+              layer: "l3",
+              span: 6,
+              offset: 26,
+              length: 8,
+              wireValue: "192.168.10.54 → 198.51.100.44",
+              bytes: hexStrToBytes("c0a80a36c633642c"),
+              meaning: "Client host connecting to HTTPS endpoint on port 443.",
+              filter: "tcp.port == 443 && tls"
+            },
+            {
+              name: "TCP Ports (54210 → 443)",
+              layer: "l4",
+              span: 6,
+              offset: 34,
+              length: 20,
+              wireValue: "54210 → 443 [PSH, ACK]",
+              bytes: hexStrToBytes("d3c201bb00000001000000015018ffff00000000"),
+              meaning: "Carries TLS record bytes over an established TCP connection.",
+              filter: "tcp.dstport == 443"
+            }
+          ],
+          fields: [
+            {
+              name: "TLS Record Header",
+              layer: "l7",
+              span: 4,
+              offset: 54,
+              length: 5,
+              wireValue: "ContentType=22 (Handshake), Ver=0x0301",
+              bytes: hexStrToBytes("160301003c"),
+              meaning: "0x16 = Handshake record; 0x0301 (TLS 1.0) is standard compatibility record version on Client Hello.",
+              filter: "tls.record.content_type == 22"
+            },
+            {
+              name: "Handshake Type & Length",
+              layer: "l7",
+              span: 4,
+              offset: 59,
+              length: 4,
+              wireValue: "Client Hello (1), Len=56",
+              bytes: hexStrToBytes("01000038"),
+              meaning: "Handshake message type 1 identifies a TLS Client Hello.",
+              filter: "tls.handshake.type == 1"
+            },
+            {
+              name: "Legacy Version & Client Random",
+              layer: "l7",
+              span: 4,
+              offset: 63,
+              length: 34,
+              wireValue: "0x0303 (TLS 1.2 wire) + 32-byte Random",
+              bytes: hexStrToBytes("0303").concat(hexStrToBytes("9b4e1102a7c830516d22f98041b37c1908e5d244a1903b77c45e81209f3a6612")),
+              meaning: "32-byte nonce used in key derivation; actual TLS 1.3 negotiation occurs in supported_versions extension.",
+              filter: "tls.handshake.random"
+            },
+            {
+              name: "SNI Extension (Server Name)",
+              layer: "payload",
+              span: 12,
+              offset: 97,
+              length: 30,
+              wireValue: "cdn-telemetry-sync.example.net",
+              bytes: strToBytes("cdn-telemetry-sync.example.net"),
+              meaning: "Cleartext hostname requested by client before encryption begins.",
+              filter: 'tls.handshake.extensions_server_name == "cdn-telemetry-sync.example.net"'
+            }
+          ]
+        },
+
+        {
+          id: "kerberos",
+          code: "Kerberos",
+          name: "Kerberos v5 AS-REQ (TGT Request)",
+          transport: "TCP / 88",
+          tags: ["tcp", "security"],
+          summary: "Authenticates a domain principal against the Key Distribution Center (KDC / Domain Controller) on port 88 to obtain a Ticket Granting Ticket (TGT).",
+          outerHeaders: [
+            {
+              name: "IPv4 Src / Dst",
+              layer: "l3",
+              span: 6,
+              offset: 26,
+              length: 8,
+              wireValue: "10.0.5.42 → 10.0.0.10 (DC01)",
+              bytes: hexStrToBytes("0a00052a0a00000a"),
+              meaning: "Domain workstation sending authentication request to Domain Controller.",
+              filter: "kerberos && ip.dst == 10.0.0.10"
+            },
+            {
+              name: "TCP Ports (51204 → 88)",
+              layer: "l4",
+              span: 6,
+              offset: 34,
+              length: 20,
+              wireValue: "51204 → 88 [PSH, ACK]",
+              bytes: hexStrToBytes("c804005800000001000000015018ffff00000000"),
+              meaning: "Kerberos over TCP/88 (prefixed by a 4-byte record length in real wire captures).",
+              filter: "tcp.port == 88"
+            }
+          ],
+          fields: [
+            {
+              name: "ASN.1 Application Tag & pvno",
+              layer: "l7",
+              span: 4,
+              offset: 54,
+              length: 6,
+              wireValue: "APPLICATION 10 (AS-REQ), pvno=5",
+              bytes: hexStrToBytes("6a50a007020105"),
+              meaning: "ASN.1 tag 0x6a (APPLICATION 10) marks an AS-REQ with Kerberos protocol version 5.",
+              filter: "kerberos.msg_type == 10"
+            },
+            {
+              name: "Client Principal (cname)",
+              layer: "l7",
+              span: 4,
+              offset: 60,
+              length: 10,
+              wireValue: "r.parker (NT-PRINCIPAL=1)",
+              bytes: strToBytes("r.parker\x00\x00"),
+              meaning: "Account name requesting initial authentication from the KDC.",
+              filter: 'kerberos.CNameString == "r.parker"'
+            },
+            {
+              name: "Realm",
+              layer: "l7",
+              span: 4,
+              offset: 70,
+              length: 10,
+              wireValue: "CORP.LOCAL",
+              bytes: strToBytes("CORP.LOCAL"),
+              meaning: "Active Directory / Kerberos realm authenticating the user.",
+              filter: 'kerberos.realm == "CORP.LOCAL"'
+            },
+            {
+              name: "Service Principal (sname) & Etypes",
+              layer: "payload",
+              span: 12,
+              offset: 80,
+              length: 27,
+              wireValue: "krbtgt/CORP.LOCAL | etypes: AES256 (18), RC4 (23)",
+              bytes: strToBytes("krbtgt/CORP.LOCAL[18,23]"),
+              meaning: "Requested target service (krbtgt) and offered encryption types (AES256=18, RC4-HMAC=23).",
+              filter: "kerberos.etype == 23 || kerberos.etype == 18"
+            }
+          ]
+        },
+
+        {
+          id: "smb2",
+          code: "SMB2",
+          name: "Server Message Block v2/v3 (Tree Connect)",
+          transport: "TCP / 445",
+          tags: ["tcp", "app", "security"],
+          summary: "Windows file and administrative sharing protocol over TCP/445. Tree Connect to ADMIN$ or C$ followed by Create/Write on executables is a key lateral movement indicator.",
+          outerHeaders: [
+            {
+              name: "IPv4 Src / Dst",
+              layer: "l3",
+              span: 6,
+              offset: 26,
+              length: 8,
+              wireValue: "172.16.8.21 → 172.16.8.5",
+              bytes: hexStrToBytes("ac100815ac100805"),
+              meaning: "Source host connecting to target SMB server on TCP/445.",
+              filter: "smb2 && ip.addr == 172.16.8.21"
+            },
+            {
+              name: "NetBIOS Session + TCP/445",
+              layer: "l4",
+              span: 6,
+              offset: 34,
+              length: 20,
+              wireValue: "59812 → 445 [PSH, ACK]",
+              bytes: hexStrToBytes("e98401bd00000001000000015018ffff00000000"),
+              meaning: "Direct SMB over TCP port 445 without legacy NetBIOS name service.",
+              filter: "tcp.port == 445"
+            }
+          ],
+          fields: [
+            {
+              name: "SMB2 Protocol ID & Header Len",
+              layer: "l7",
+              span: 4,
+              offset: 54,
+              length: 8,
+              wireValue: "\\xfeSMB (0xfe534d42), HdrLen=64",
+              bytes: hexStrToBytes("fe534d4240000100"),
+              meaning: "Magic signature 0xfe534d42 identifies SMB2/3 (unlike SMB1's 0xff534d42).",
+              filter: "smb2"
+            },
+            {
+              name: "Command & Flags",
+              layer: "l7",
+              span: 4,
+              offset: 62,
+              length: 4,
+              wireValue: "Tree Connect (0x0003), Flags=0x0000",
+              bytes: hexStrToBytes("03000000"),
+              meaning: "SMB2 command code; 0x0003 requests access to a remote share path.",
+              filter: "smb2.cmd == 3"
+            },
+            {
+              name: "Message ID & Tree ID",
+              layer: "l7",
+              span: 4,
+              offset: 66,
+              length: 12,
+              wireValue: "MsgID=7, TreeID=0x00000001",
+              bytes: hexStrToBytes("070000000000000001000000"),
+              meaning: "Correlates requests with responses and identifies the connected share handle.",
+              filter: "smb2.msg_id == 7"
+            },
+            {
+              name: "Share Path (UNC)",
+              layer: "payload",
+              span: 12,
+              offset: 78,
+              length: 19,
+              wireValue: "\\\\172.16.8.5\\ADMIN$",
+              bytes: strToBytes("\\\\172.16.8.5\\ADMIN$"),
+              meaning: "Target UNC administrative share path requested by the client.",
+              filter: 'smb2.tree contains "ADMIN$"'
+            }
+          ]
+        },
+
+        {
+          id: "ldap",
+          code: "LDAP",
+          name: "Lightweight Directory Access Protocol (Simple Bind)",
+          transport: "TCP / 389",
+          tags: ["tcp", "security", "app"],
+          summary: "Queries and modifies directory services over TCP/389 (or LDAPS on 636). Unencrypted Simple Bind transmits the password in plaintext on the wire.",
+          outerHeaders: [
+            {
+              name: "IPv4 Src / Dst",
+              layer: "l3",
+              span: 6,
+              offset: 26,
+              length: 8,
+              wireValue: "10.10.20.88 → 10.10.1.5",
+              bytes: hexStrToBytes("0a0a14580a0a0105"),
+              meaning: "Application server binding to directory server.",
+              filter: "ldap && tcp.port == 389"
+            },
+            {
+              name: "TCP Ports (47210 → 389)",
+              layer: "l4",
+              span: 6,
+              offset: 34,
+              length: 20,
+              wireValue: "47210 → 389 [PSH, ACK]",
+              bytes: hexStrToBytes("b85a018500000001000000015018ffff00000000"),
+              meaning: "Standard unencrypted LDAP port 389.",
+              filter: "tcp.dstport == 389"
+            }
+          ],
+          fields: [
+            {
+              name: "LDAPMessage BER & MessageID",
+              layer: "l7",
+              span: 4,
+              offset: 54,
+              length: 5,
+              wireValue: "SEQUENCE, messageID = 1",
+              bytes: hexStrToBytes("3038020101"),
+              meaning: "ASN.1 BER outer sequence and monotonically increasing LDAP message ID.",
+              filter: "ldap.message_id == 1"
+            },
+            {
+              name: "Bind Request & Version",
+              layer: "l7",
+              span: 4,
+              offset: 59,
+              length: 5,
+              wireValue: "bindRequest (0x60), LDAPv3 (3)",
+              bytes: hexStrToBytes("6033020103"),
+              meaning: "Application tag 0x60 indicates a BindRequest using protocol version 3.",
+              filter: "ldap.protocol_op == 0"
+            },
+            {
+              name: "Bind DN (Distinguished Name)",
+              layer: "l7",
+              span: 4,
+              offset: 64,
+              length: 16,
+              wireValue: "cn=svc_bind,dc=corp,dc=local",
+              bytes: strToBytes("cn=svc_bind,dc=c"),
+              meaning: "Distinguished Name of the account authenticating to the directory.",
+              filter: 'ldap.name contains "svc_bind"'
+            },
+            {
+              name: "Simple Auth Password",
+              layer: "payload",
+              span: 12,
+              offset: 80,
+              length: 14,
+              wireValue: "LdapPlain#2026 (Context [0])",
+              bytes: strToBytes("LdapPlain#2026"),
+              meaning: "Context tag [0] (0x80) denotes simple authentication—password appears in cleartext.",
+              filter: "ldap.simple"
+            }
+          ]
+        },
+
+        {
+          id: "sip",
+          code: "SIP",
+          name: "Session Initiation Protocol (SIP INVITE)",
+          transport: "UDP / 5060",
+          tags: ["udp", "app"],
+          summary: "Text-based signaling protocol used to set up, modify, and tear down VoIP calls. SDP lines inside INVITE/200 OK reveal the UDP ports where voice media will flow.",
+          outerHeaders: [
+            {
+              name: "IPv4 Src / Dst",
+              layer: "l3",
+              span: 6,
+              offset: 26,
+              length: 8,
+              wireValue: "10.20.4.12 → 10.20.1.10 (PBX)",
+              bytes: hexStrToBytes("0a14040c0a14010a"),
+              meaning: "IP handset initiating a call to the VoIP proxy/PBX.",
+              filter: "sip && ip.src == 10.20.4.12"
+            },
+            {
+              name: "UDP Ports (5060 → 5060)",
+              layer: "l4",
+              span: 6,
+              offset: 34,
+              length: 8,
+              wireValue: "Src 5060, Dst 5060",
+              bytes: hexStrToBytes("13c413c400580000"),
+              meaning: "Standard unencrypted SIP signaling port 5060.",
+              filter: "udp.port == 5060"
+            }
+          ],
+          fields: [
+            {
+              name: "Request-Line",
+              layer: "l7",
+              span: 6,
+              offset: 42,
+              length: 34,
+              wireValue: "INVITE sip:2090@10.20.1.10 SIP/2.0",
+              bytes: strToBytes("INVITE sip:2090@10.20.1.10 SIP/2.0"),
+              meaning: "Initiates a session to extension 2090 using SIP version 2.0.",
+              filter: 'sip.Method == "INVITE"'
+            },
+            {
+              name: "From & To Headers",
+              layer: "l7",
+              span: 6,
+              offset: 76,
+              length: 28,
+              wireValue: "From: sip:1004 | To: sip:2090",
+              bytes: strToBytes("From: 1004; To: 2090\r\n"),
+              meaning: "Identifies calling party (1004) and called party (2090) SIP URIs.",
+              filter: 'sip.from.user == "1004"'
+            },
+            {
+              name: "Call-ID & CSeq",
+              layer: "l7",
+              span: 6,
+              offset: 104,
+              length: 20,
+              wireValue: "Call-ID: call-991 | CSeq: 1 INVITE",
+              bytes: strToBytes("Call-ID: call-991\r\n"),
+              meaning: "Uniquely identifies the dialog across all messages in the call.",
+              filter: 'sip.Call-ID contains "call-991"'
+            },
+            {
+              name: "SDP Media Line (m=audio)",
+              layer: "payload",
+              span: 6,
+              offset: 124,
+              length: 22,
+              wireValue: "m=audio 16384 RTP/AVP 0",
+              bytes: strToBytes("m=audio 16384 RTP/AVP 0"),
+              meaning: "Negotiates UDP port 16384 for RTP audio using payload type 0 (G.711 PCMU).",
+              filter: "sdp.media.port == 16384"
+            }
+          ]
+        },
+
+        {
+          id: "rtp",
+          code: "RTP",
+          name: "Real-Time Transport Protocol (RTP Audio Frame)",
+          transport: "UDP / Dynamic",
+          tags: ["udp", "app"],
+          summary: "Delivers real-time audio and video streams over UDP. Sequence numbers and timestamps expose packet loss, out-of-order delivery, and jitter in voice quality troubleshooting.",
+          outerHeaders: [
+            {
+              name: "IPv4 Src / Dst",
+              layer: "l3",
+              span: 6,
+              offset: 26,
+              length: 8,
+              wireValue: "10.20.4.12 → 10.20.4.88",
+              bytes: hexStrToBytes("0a14040c0a140458"),
+              meaning: "Direct peer-to-peer media endpoints negotiated via SIP/SDP.",
+              filter: "rtp && ip.addr == 10.20.4.12"
+            },
+            {
+              name: "UDP Media Ports (16384 → 18020)",
+              layer: "l4",
+              span: 6,
+              offset: 34,
+              length: 8,
+              wireValue: "Src 16384, Dst 18020",
+              bytes: hexStrToBytes("4000466400240000"),
+              meaning: "Dynamically assigned even UDP ports carrying real-time media.",
+              filter: "udp.port == 16384 || udp.port == 18020"
+            }
+          ],
+          fields: [
+            {
+              name: "V / P / X / CC & Marker + PT",
+              layer: "l7",
+              span: 4,
+              offset: 42,
+              length: 2,
+              wireValue: "V=2, M=0, PT=0 (PCMU)",
+              bytes: hexStrToBytes("8000"),
+              meaning: "RTP version 2 (0x80) and Payload Type 0 (ITU-T G.711 μ-law 8 kHz audio).",
+              filter: "rtp.p_type == 0"
+            },
+            {
+              name: "Sequence Number",
+              layer: "l7",
+              span: 4,
+              offset: 44,
+              length: 2,
+              wireValue: "101 (0x0065)",
+              bytes: hexStrToBytes("0065"),
+              meaning: "Increments by 1 per RTP packet; gaps reveal dropped packets and duplicates reveal reordering.",
+              filter: "rtp.seq == 101"
+            },
+            {
+              name: "Timestamp & SSRC",
+              layer: "l7",
+              span: 4,
+              offset: 46,
+              length: 8,
+              wireValue: "TS=160, SSRC=0x3a901122",
+              bytes: hexStrToBytes("000000a03a901122"),
+              meaning: "Sampling clock timestamp (160 samples = 20 ms @ 8 kHz) and Synchronization Source ID.",
+              filter: "rtp.ssrc == 0x3a901122"
+            },
+            {
+              name: "Encoded Audio Payload",
+              layer: "payload",
+              span: 12,
+              offset: 54,
+              length: 16,
+              wireValue: "16 bytes G.711 PCMU samples",
+              bytes: hexStrToBytes("7f7f7f7e7d7e7f807e7d7c7d7e7f807f"),
+              meaning: "Companded audio samples (or encrypted SRTP ciphertext when SRTP is active).",
+              filter: "rtp"
+            }
+          ]
+        },
+
+        {
+          id: "tcp",
+          code: "TCP",
+          name: "Transmission Control Protocol (Analysis Flags)",
+          transport: "TCP / 80",
+          tags: ["tcp"],
+          summary: "Reliable byte-stream transport. Inspecting sequence/ACK numbers, receive window size, and flags surfaces stalls like ZeroWindow, Dup ACK, and Fast Retransmission.",
+          outerHeaders: [
+            {
+              name: "Ethernet & IPv4 Header",
+              layer: "l3",
+              span: 6,
+              offset: 0,
+              length: 34,
+              wireValue: "10.50.2.80 → 10.50.1.20 (TTL 64)",
+              bytes: hexStrToBytes("001a2b3c4d0aa483e732011408004500003c12344000400600000a3202500a320114"),
+              meaning: "Link and network headers framing the TCP segment.",
+              filter: "tcp && ip.addr == 10.50.1.20"
+            },
+            {
+              name: "Checksum & Urgent Pointer",
+              layer: "l4",
+              span: 6,
+              offset: 50,
+              length: 4,
+              wireValue: "Checksum=0x9c41, Urg=0",
+              bytes: hexStrToBytes("9c410000"),
+              meaning: "16-bit TCP header/pseudo-header/payload checksum and urgent pointer offset.",
+              filter: "tcp.checksum"
+            }
+          ],
+          fields: [
+            {
+              name: "Source & Destination Ports",
+              layer: "l4",
+              span: 4,
+              offset: 34,
+              length: 4,
+              wireValue: "80 → 53110",
+              bytes: hexStrToBytes("0050cf76"),
+              meaning: "Identifies sending and receiving application endpoints on each host.",
+              filter: "tcp.port == 53110"
+            },
+            {
+              name: "Sequence & Acknowledgment #",
+              layer: "l4",
+              span: 4,
+              offset: 38,
+              length: 8,
+              wireValue: "Seq=2921, Ack=64",
+              bytes: hexStrToBytes("00000b6900000040"),
+              meaning: "Byte-stream offset of this segment (Seq) and next expected byte from peer (Ack).",
+              filter: "tcp.seq == 2921"
+            },
+            {
+              name: "Header Len, Flags & Window",
+              layer: "l4",
+              span: 4,
+              offset: 46,
+              length: 4,
+              wireValue: "HdrLen=20B, [PSH, ACK], Win=65535",
+              bytes: hexStrToBytes("5018ffff"),
+              meaning: "Control bits (SYN/ACK/FIN/RST/PSH) and advertised receive buffer window (Win=0 is ZeroWindow).",
+              filter: "tcp.analysis.flags"
+            },
+            {
+              name: "TCP Segment Payload",
+              layer: "payload",
+              span: 12,
+              offset: 54,
+              length: 20,
+              wireValue: "RETRANSMIT_CHUNK_03",
+              bytes: strToBytes("RETRANSMIT_CHUNK_03\n"),
+              meaning: "Application stream bytes retransmitted after duplicate ACKs (Fast Retransmission).",
+              filter: "tcp.analysis.retransmission"
+            }
+          ]
+        }
+      ];
+
+      /* =====================================================================
+         APPLICATION STATE
+         ===================================================================== */
+      const state = {
+        activeProtocolId: PROTOCOLS[0].id,
+        activeFieldKey: null, // `${protocolId}:${fieldName}`
+        searchQuery: "",
+        scopeFilter: "all",
+        showAllHeaders: false
+      };
+
+      const dom = {
+        searchInput: document.getElementById("search-input"),
+        protocolStrip: document.getElementById("protocol-strip"),
+        diagramCard: document.getElementById("diagram-card"),
+        inspectorTitle: document.getElementById("inspector-title"),
+        inspectorSubtitle: document.getElementById("inspector-subtitle"),
+        inspectorContent: document.getElementById("inspector-content"),
+        showAllToggle: document.getElementById("show-all-headers-toggle")
+      };
+
+      /* =====================================================================
+         FILTERING & SELECTION HELPERS
+         ===================================================================== */
+      function matchesSearchAndScope(proto) {
+        if (state.scopeFilter !== "all" && !proto.tags.includes(state.scopeFilter)) {
+          return false;
+        }
+        const q = state.searchQuery.trim().toLowerCase();
+        if (!q) return true;
+
+        const hay = [
+          proto.code,
+          proto.name,
+          proto.transport,
+          proto.summary,
+          ...proto.fields.map((f) => `${f.name} ${f.wireValue} ${f.meaning} ${f.filter}`),
+          ...proto.outerHeaders.map((h) => `${h.name} ${h.wireValue} ${h.meaning} ${h.filter}`)
+        ]
+          .join(" ")
+          .toLowerCase();
+
+        return hay.includes(q);
+      }
+
+      function getFilteredProtocols() {
+        return PROTOCOLS.filter(matchesSearchAndScope);
+      }
+
+      function getVisibleFields(proto) {
+        return state.showAllHeaders ? [...proto.outerHeaders, ...proto.fields] : proto.fields;
+      }
+
+      function ensureValidSelection(filteredList) {
+        if (!filteredList.length) {
+          state.activeProtocolId = null;
+          state.activeFieldKey = null;
+          return;
+        }
+        let currentProto = filteredList.find((p) => p.id === state.activeProtocolId);
+        if (!currentProto) {
+          currentProto = filteredList[0];
+          state.activeProtocolId = currentProto.id;
+        }
+        const visible = getVisibleFields(currentProto);
+        const currentField = visible.find((f) => `${currentProto.id}:${f.name}` === state.activeFieldKey);
+        if (!currentField && visible.length) {
+          state.activeFieldKey = `${currentProto.id}:${visible[0].name}`;
+        }
+      }
+
+      /* =====================================================================
+         RENDERING: PROTOCOL SELECTOR STRIP
+         ===================================================================== */
+      function renderProtocolStrip(filteredList) {
+        if (!filteredList.length) {
+          dom.protocolStrip.innerHTML = "";
+          return;
+        }
+
+        dom.protocolStrip.innerHTML = filteredList
+          .map((proto) => {
+            const isActive = proto.id === state.activeProtocolId;
+            return `
+              <button
+                type="button"
+                class="proto-card-btn${isActive ? " active" : ""}"
+                data-proto-id="${proto.id}"
+              >
+                <span class="proto-card-code">${escapeHtml(proto.code)}</span>
+                <span class="proto-card-meta">${escapeHtml(proto.transport)}</span>
+              </button>
+            `;
+          })
+          .join("");
+
+        dom.protocolStrip.querySelectorAll(".proto-card-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = btn.getAttribute("data-proto-id");
+            const proto = PROTOCOLS.find((p) => p.id === pid);
+            if (!proto) return;
+            state.activeProtocolId = proto.id;
+            const visible = getVisibleFields(proto);
+            state.activeFieldKey = visible.length ? `${proto.id}:${visible[0].name}` : null;
+            renderAll();
+          });
+        });
+      }
+
+      /* =====================================================================
+         RENDERING: WIRE DIAGRAM + BYTE STRIP + FIELD INSPECTOR
+         ===================================================================== */
+      function collectFrameBytes(visibleFields) {
+        const bytes = [];
+        for (const f of visibleFields) {
+          const startOffset = f.offset;
+          for (let i = 0; i < f.bytes.length; i++) {
+            const idx = startOffset + i;
+            bytes[idx] = {
+              byte: f.bytes[i],
+              fieldKey: `${state.activeProtocolId}:${f.name}`
+            };
+          }
+        }
+        return bytes;
+      }
+
+      function renderDiagramAndInspector(filteredList) {
+        if (!filteredList.length) {
+          dom.diagramCard.innerHTML = `
+            <div class="empty-results">
+              No protocol diagrams match "<strong>${escapeHtml(state.searchQuery)}</strong>" under the current scope filter.
+            </div>
+          `;
+          dom.inspectorTitle.textContent = "No Matching Protocol";
+          dom.inspectorSubtitle.textContent = "Clear or adjust your search query or scope filter.";
+          dom.inspectorContent.innerHTML = "";
+          return;
+        }
+
+        const proto = filteredList.find((p) => p.id === state.activeProtocolId) || filteredList[0];
+        const visibleFields = getVisibleFields(proto);
+        const selectedField =
+          visibleFields.find((f) => `${proto.id}:${f.name}` === state.activeFieldKey) || visibleFields[0];
+
+        const renderBlockCards = (list) =>
+          list
+            .map((f) => {
+              const key = `${proto.id}:${f.name}`;
+              const isSelected = selectedField && key === `${proto.id}:${selectedField.name}`;
+              const spanClass = `span-${f.span || 6}`;
+              const layerClass = `layer-${f.layer || "l7"}`;
+              return `
+                <button
+                  type="button"
+                  class="field-block ${layerClass} ${spanClass}${isSelected ? " selected" : ""}"
+                  data-field-key="${escapeAttr(key)}"
+                >
+                  <div class="field-block-top">
+                    <span class="field-block-name">${escapeHtml(f.name)}</span>
+                    <span class="field-block-bytes">@${f.offset} (${f.length}B)</span>
+                  </div>
+                  <div class="field-block-val">${escapeHtml(f.wireValue)}</div>
+                </button>
+              `;
+            })
+            .join("");
+
+        let blocksHtml = "";
+        if (state.showAllHeaders) {
+          blocksHtml += `
+            <div class="diagram-section-title">
+              <span>Encapsulation &amp; Transport Headers</span>
+              <span>Lower Layers</span>
+            </div>
+            <div class="wire-grid">${renderBlockCards(proto.outerHeaders)}</div>
+            <div class="diagram-section-title">
+              <span>${escapeHtml(proto.code)} Wire Header &amp; Payload Blocks</span>
+              <span>Click Any Block</span>
+            </div>
+            <div class="wire-grid">${renderBlockCards(proto.fields)}</div>
+          `;
+        } else {
+          blocksHtml += `
+            <div class="diagram-section-title">
+              <span>${escapeHtml(proto.code)} Wire Header &amp; Payload Blocks</span>
+              <span>Enable "Show All Headers" for L2/L3/L4</span>
+            </div>
+            <div class="wire-grid">${renderBlockCards(proto.fields)}</div>
+          `;
+        }
+
+        const frameBytes = collectFrameBytes(visibleFields);
+        const byteCellsHtml = frameBytes
+          .map((entry, idx) => {
+            if (!entry) {
+              return `<span class="byte-cell" title="Offset ${idx}">00</span>`;
+            }
+            const isHi = selectedField && entry.fieldKey === `${proto.id}:${selectedField.name}`;
+            return `
+              <span
+                class="byte-cell${isHi ? " highlighted" : ""}"
+                data-field-key="${escapeAttr(entry.fieldKey)}"
+                title="Offset ${idx} (0x${idx.toString(16).padStart(2, "0")}) — ${escapeAttr(entry.fieldKey.split(":")[1])}"
+              >${entry.byte.toString(16).padStart(2, "0")}</span>
+            `;
+          })
+          .join("");
+
+        dom.diagramCard.innerHTML = `
+          <div class="protocol-header">
+            <div>
+              <h2 class="protocol-title">${escapeHtml(proto.name)}</h2>
+              <p class="protocol-summary">${escapeHtml(proto.summary)}</p>
+            </div>
+            <div class="badge-row">
+              <span class="meta-tag teal">${escapeHtml(proto.transport)}</span>
+              <span class="meta-tag">${visibleFields.length} Blocks Shown</span>
+            </div>
+          </div>
+          ${blocksHtml}
+          <div class="byte-strip-box">
+            <div class="diagram-section-title" style="margin-bottom:0.35rem;">
+              <span>Reconstructed Wire Bytes (Click Byte to Select Field)</span>
+              <span>${frameBytes.length} Bytes</span>
+            </div>
+            <div class="byte-strip-grid">${byteCellsHtml}</div>
+          </div>
+        `;
+
+        // Bind field block & byte cell clicks
+        dom.diagramCard.querySelectorAll("[data-field-key]").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.activeFieldKey = el.getAttribute("data-field-key");
+            renderDiagramAndInspector(filteredList);
+          });
+        });
+
+        renderInspectorPanel(proto, selectedField);
+      }
+
+      function renderInspectorPanel(proto, field) {
+        if (!field) {
+          dom.inspectorTitle.textContent = "Field Inspection";
+          dom.inspectorSubtitle.textContent = "Select a field block to inspect details.";
+          dom.inspectorContent.innerHTML = "";
+          return;
+        }
+
+        const endOffset = field.offset + Math.max(0, field.length - 1);
+        const asciiText = formatAsciiPreview(field.bytes);
+        const hexText = formatHexDump(field.bytes);
+
+        dom.inspectorTitle.textContent = field.name;
+        dom.inspectorSubtitle.textContent = `${proto.code} (${proto.transport}) • Layer ${field.layer.toUpperCase()}`;
+
+        dom.inspectorContent.innerHTML = `
+          <div class="spec-table">
+            <div class="spec-key">Byte Offset</div>
+            <div class="spec-val mono">${field.offset} (0x${field.offset.toString(16).padStart(2, "0")}) .. ${endOffset}</div>
+
+            <div class="spec-key">Field Length</div>
+            <div class="spec-val mono">${field.length} ${field.length === 1 ? "byte" : "bytes"}</div>
+
+            <div class="spec-key">Wire Value</div>
+            <div class="spec-val mono">${escapeHtml(field.wireValue)}</div>
+
+            <div class="spec-key">Hex Bytes</div>
+            <div class="spec-val mono">${escapeHtml(hexText)}</div>
+
+            ${
+              asciiText
+                ? `<div class="spec-key">ASCII View</div><div class="spec-val mono">${escapeHtml(asciiText)}</div>`
+                : ""
+            }
+
+            <div class="spec-key">Meaning</div>
+            <div class="spec-val">${escapeHtml(field.meaning)}</div>
+          </div>
+
+          <div class="filter-box">
+            <div class="filter-box-top">
+              <span class="filter-box-label">Wireshark Display Filter</span>
+              <button type="button" id="btn-copy-filter" class="copy-btn" data-filter="${escapeAttr(field.filter)}">
+                Copy Wireshark Filter
+              </button>
+            </div>
+            <div class="filter-code">${escapeHtml(field.filter)}</div>
+          </div>
+        `;
+
+        const copyBtn = document.getElementById("btn-copy-filter");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", () => {
+            const filterVal = copyBtn.getAttribute("data-filter") || "";
+            copyTextToClipboard(filterVal);
+            copyBtn.textContent = "Copied";
+            copyBtn.classList.add("copied");
+            setTimeout(() => {
+              copyBtn.textContent = "Copy Wireshark Filter";
+              copyBtn.classList.remove("copied");
+            }, 1400);
+          });
+        }
+      }
+
+      function copyTextToClipboard(text) {
+        if (!text) return;
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+        } catch (_err) {
+          // Ignore clipboard restrictions
+        }
+        document.body.removeChild(ta);
+      }
+
+      /* =====================================================================
+         HTML ESCAPING & EVENT WIRING
+         ===================================================================== */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str).replace(/'/g, "&#39;");
+      }
+
+      function renderAll() {
+        const filtered = getFilteredProtocols();
+        ensureValidSelection(filtered);
+        renderProtocolStrip(filtered);
+        renderDiagramAndInspector(filtered);
+      }
+
+      dom.searchInput.addEventListener("input", () => {
+        state.searchQuery = dom.searchInput.value;
+        renderAll();
+      });
+
+      document.querySelectorAll(".pill-btn[data-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".pill-btn[data-filter]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.scopeFilter = btn.getAttribute("data-filter") || "all";
+          renderAll();
+        });
+      });
+
+      dom.showAllToggle.addEventListener("change", () => {
+        state.showAllHeaders = dom.showAllToggle.checked;
+        renderAll();
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
